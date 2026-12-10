@@ -1,0 +1,27 @@
+# Render Blueprint — deploy with: Render Dashboard → New → Blueprint → select this repository.
+# Render asks for OPENROUTER_API_KEY (sync: false) when you create the Blueprint.
+services:
+  - type: web
+    name: crop-weather-advisor
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python scripts/render_build.py
+    startCommand: gunicorn app:server --workers 1 --threads 2 --timeout 300 --bind 0.0.0.0:$PORT
+    healthCheckPath: /
+    envVars:
+      - key: LLM_PROVIDER
+        value: openrouter
+      - key: OPENROUTER_MODEL
+        value: openrouter/free
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: APP_DEBUG
+        value: "false"
+      - key: DEFAULT_LANGUAGE
+        value: bn
+      - key: MAP_MODE
+        value: tiles
+      - key: AUTO_REFRESH
+        value: "true"
+      - key: MALLOC_ARENA_MAX   # keeps RAM low with threads (free plan has 512 MB)
+        value: "2"

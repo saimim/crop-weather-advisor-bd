@@ -1,0 +1,24 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# Trained models are rebuilt on every deploy (scripts/render_build.py).
+# data/processed/*.parquet is committed on purpose: the server uses the weather history you
+# downloaded on your PC (Open-Meteo limits make downloading it on the server unreliable).
+data/models/*.joblib
+data/models/*.json
+data/cache/
+exports/
+
+# Editors / OS
+.idea/
+.DS_Store
+Thumbs.db
