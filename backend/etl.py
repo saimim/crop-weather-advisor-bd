@@ -7,6 +7,7 @@ Open-Meteo is free for non-commercial use and needs no API key.
 
 from __future__ import annotations
 
+import json
 import time
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -279,7 +280,12 @@ def refresh_weather(
         parts.append(existing)
 
     merged = pd.concat([p for p in parts if not p.empty], ignore_index=True)
-    merged = merged.drop_duplicates(["district", "date"], keep="first")
+    # Cleaning steps (Task A3): date parsing, name standardisation, duplicates, physical ranges
+    from .quality import clean_weather
+
+    merged, clean_log = clean_weather(merged)
+    _log(f"Cleaning: {clean_log}")
+    (SETTINGS.processed_dir / "cleaning_log.json").write_text(json.dumps(clean_log, indent=2))
     merged = _fill_missing(merged)
     merged = estimate_soil_moisture(merged)
     merged = merged[WEATHER_COLUMNS].sort_values(["district", "date"]).reset_index(drop=True)
