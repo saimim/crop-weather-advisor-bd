@@ -15,7 +15,12 @@ from dash.exceptions import PreventUpdate
 
 from backend import ai_pipeline, charts, exporters, rule_engine, tools, yield_model
 from backend.config import SETTINGS
-from backend.crop_calendar import CALENDAR, current_or_next_season, get_stage, season_name_for_date
+from backend.crop_calendar import (
+    CALENDAR,
+    current_or_next_season,
+    get_stage,
+    season_name_for_date,
+)
 from backend.data_store import STORE
 from backend.districts import (
     BN_DIGITS,
@@ -51,7 +56,9 @@ def _auto_refresh_if_stale() -> None:
 
     from backend.etl import nightly_job
 
-    print(f"[app] Weather data ends {STORE.reference_date}; refreshing forecast in the background ...")
+    print(
+        f"[app] Weather data ends {STORE.reference_date}; refreshing forecast in the background ..."
+    )
     threading.Thread(target=nightly_job, daemon=True, name="weather-refresh").start()
 
 
@@ -59,7 +66,9 @@ _auto_refresh_if_stale()
 
 DEFAULT_DISTRICT = resolve_district(SETTINGS.default_district) or "Bogura"
 DEFAULT_CROP = SETTINGS.default_crop if SETTINGS.default_crop in CROPS else "boro"
-DEFAULT_LANG = SETTINGS.default_language if SETTINGS.default_language in ("bn", "en") else "bn"
+DEFAULT_LANG = (
+    SETTINGS.default_language if SETTINGS.default_language in ("bn", "en") else "bn"
+)
 
 # ----------------------------------------------------------------------------- i18n
 TXT = {
@@ -78,11 +87,20 @@ TXT = {
     "soil": ("মাটির আর্দ্রতা (আনুমানিক)", "Soil moisture (est.)"),
     "normal": ("স্বাভাবিক", "normal"),
     "advisories": ("কৃষি সতর্কতা ও করণীয়", "Advisories"),
-    "temp_chart": ("তাপমাত্রা: গত ২১ দিন ও পূর্বাভাস", "Temperature: last 21 days and forecast"),
-    "rain_chart": ("দৈনিক বৃষ্টি: গত ২১ দিন ও পূর্বাভাস", "Daily rain: last 21 days and forecast"),
+    "temp_chart": (
+        "তাপমাত্রা: গত ২১ দিন ও পূর্বাভাস",
+        "Temperature: last 21 days and forecast",
+    ),
+    "rain_chart": (
+        "দৈনিক বৃষ্টি: গত ২১ দিন ও পূর্বাভাস",
+        "Daily rain: last 21 days and forecast",
+    ),
     "stage": ("ফসলের পর্যায়", "Crop stage"),
     "ask": ("জিজ্ঞাসা করুন", "Ask"),
-    "ask_ph": ("আপনার প্রশ্ন লিখুন (বাংলা বা ইংরেজি)...", "Type your question (Bangla or English)..."),
+    "ask_ph": (
+        "আপনার প্রশ্ন লিখুন (বাংলা বা ইংরেজি)...",
+        "Type your question (Bangla or English)...",
+    ),
     "presets": ("দ্রুত পরামর্শ", "Quick advice"),
     "examples": ("উদাহরণ প্রশ্ন", "Example questions"),
     "history": ("সাম্প্রতিক উত্তর", "Recent answers"),
@@ -114,23 +132,45 @@ def num(v, lang: str, fmt: str = "{:,.1f}") -> str:
 # ----------------------------------------------------------------------------- layout helpers
 def kpi(label: str, value: str, sub: str = "") -> dbc.Card:
     return dbc.Card(
-        [html.Div(label, className="kpi-label"), html.Div(value, className="kpi-value"), html.Div(sub, className="kpi-sub")],
+        [
+            html.Div(label, className="kpi-label"),
+            html.Div(value, className="kpi-value"),
+            html.Div(sub, className="kpi-sub"),
+        ],
         className="kpi h-100",
     )
 
 
 def card(title, body, header_right=None) -> dbc.Card:
-    header = html.Div([html.Span(title), header_right], className="d-flex justify-content-between align-items-center") if header_right else title
+    header = (
+        html.Div(
+            [html.Span(title), header_right],
+            className="d-flex justify-content-between align-items-center",
+        )
+        if header_right
+        else title
+    )
     return dbc.Card([dbc.CardHeader(header), dbc.CardBody(body)], className="mb-3")
 
 
 def severity_badge(sev: str, lang: str):
-    icon = {"high": "bi-exclamation-octagon", "medium": "bi-exclamation-triangle", "info": "bi-info-circle"}[sev]
-    return html.Span([html.I(className=f"bi {icon} me-1"), t(sev, lang)], className=f"sev-badge sev-{sev}")
+    icon = {
+        "high": "bi-exclamation-octagon",
+        "medium": "bi-exclamation-triangle",
+        "info": "bi-info-circle",
+    }[sev]
+    return html.Span(
+        [html.I(className=f"bi {icon} me-1"), t(sev, lang)],
+        className=f"sev-badge sev-{sev}",
+    )
 
 
-district_options = [{"label": f"{d['name']} · {d['name_bn']}", "value": d["name"]} for d in DISTRICTS]
-crop_options = [{"label": f"{m['name']} · {m['name_bn']}", "value": k} for k, m in CROPS.items()]
+district_options = [
+    {"label": f"{d['name']} · {d['name_bn']}", "value": d["name"]} for d in DISTRICTS
+]
+crop_options = [
+    {"label": f"{m['name']} · {m['name_bn']}", "value": k} for k, m in CROPS.items()
+]
 y0, y1 = STORE.yield_years()
 
 navbar = html.Div(
@@ -139,21 +179,30 @@ navbar = html.Div(
             dbc.Col(
                 [
                     html.Div("Crop & Weather Advisor", className="brand-title"),
-                    html.Div("কৃষি ও আবহাওয়া পরামর্শক · বাংলাদেশ", className="brand-sub"),
+                    html.Div(
+                        "কৃষি ও আবহাওয়া পরামর্শক · বাংলাদেশ", className="brand-sub"
+                    ),
                 ],
                 md=3,
             ),
             dbc.Col(
                 [
                     html.Div(id="nav-label-district", className="nav-label"),
-                    dcc.Dropdown(district_options, DEFAULT_DISTRICT, id="dd-district", clearable=False),
+                    dcc.Dropdown(
+                        district_options,
+                        DEFAULT_DISTRICT,
+                        id="dd-district",
+                        clearable=False,
+                    ),
                 ],
                 md=2,
             ),
             dbc.Col(
                 [
                     html.Div(id="nav-label-crop", className="nav-label"),
-                    dcc.Dropdown(crop_options, DEFAULT_CROP, id="dd-crop", clearable=False),
+                    dcc.Dropdown(
+                        crop_options, DEFAULT_CROP, id="dd-crop", clearable=False
+                    ),
                 ],
                 md=2,
             ),
@@ -162,7 +211,10 @@ navbar = html.Div(
                     html.Div(id="nav-label-lang", className="nav-label"),
                     dbc.RadioItems(
                         id="radio-lang",
-                        options=[{"label": "বাংলা", "value": "bn"}, {"label": "English", "value": "en"}],
+                        options=[
+                            {"label": "বাংলা", "value": "bn"},
+                            {"label": "English", "value": "en"},
+                        ],
                         value=DEFAULT_LANG,
                         inline=True,
                     ),
@@ -171,8 +223,17 @@ navbar = html.Div(
             ),
             dbc.Col(
                 [
-                    dbc.Button([html.I(className="bi bi-funnel me-1"), html.Span(id="btn-filters-label")],
-                               id="btn-filters", color="secondary", outline=True, size="sm", className="me-2"),
+                    dbc.Button(
+                        [
+                            html.I(className="bi bi-funnel me-1"),
+                            html.Span(id="btn-filters-label"),
+                        ],
+                        id="btn-filters",
+                        color="secondary",
+                        outline=True,
+                        size="sm",
+                        className="me-2",
+                    ),
                     html.Div(id="nav-status", className="mt-1"),
                 ],
                 md=3,
@@ -189,23 +250,45 @@ filters_offcanvas = dbc.Offcanvas(
     [
         html.Div("Division filter (maps & rankings)", className="section-title"),
         dcc.Dropdown(
-            [{"label": f"{d} · {division_label(d, 'bn')}", "value": d} for d in DIVISIONS],
-            [], id="flt-divisions", multi=True, placeholder="All divisions",
+            [
+                {"label": f"{d} · {division_label(d, 'bn')}", "value": d}
+                for d in DIVISIONS
+            ],
+            [],
+            id="flt-divisions",
+            multi=True,
+            placeholder="All divisions",
         ),
         html.Hr(),
         html.Div("Price markets (up to 4)", className="section-title"),
         dcc.Dropdown(
             [{"label": m, "value": m} for m in STORE.price_markets()],
-            ["National average"], id="flt-markets", multi=True,
+            ["National average"],
+            id="flt-markets",
+            multi=True,
         ),
         html.Hr(),
         html.Div("Forecast horizon (weather tab)", className="section-title"),
-        dbc.RadioItems(id="flt-horizon", options=[{"label": "7 days", "value": 7}, {"label": "16 days", "value": 16}],
-                       value=16, inline=True),
+        dbc.RadioItems(
+            id="flt-horizon",
+            options=[
+                {"label": "7 days", "value": 7},
+                {"label": "16 days", "value": 16},
+            ],
+            value=16,
+            inline=True,
+        ),
         html.Hr(),
         html.Div("Yield year (crop map)", className="section-title"),
-        dcc.Slider(y0, y1, 1, value=y1, id="flt-year", marks={y: str(y) for y in range(y0, y1 + 1, 2)},
-                   tooltip={"placement": "bottom"}),
+        dcc.Slider(
+            y0,
+            y1,
+            1,
+            value=y1,
+            id="flt-year",
+            marks={y: str(y) for y in range(y0, y1 + 1, 2)},
+            tooltip={"placement": "bottom"},
+        ),
         html.Hr(),
         dbc.Button("Apply", id="btn-apply", color="success", className="w-100"),
         html.Div(id="filter-note", className="muted mt-2"),
@@ -225,22 +308,52 @@ ai_tab = html.Div(
                         html.Div(id="ai-presets-title", className="section-title"),
                         html.Div(id="ai-presets", className="ai-panel mb-2"),
                         dbc.Textarea(id="ai-question", rows=3, className="mb-2"),
-                        dbc.Button(id="ai-ask", color="primary", className="me-2", style={"background": "#534ab7", "borderColor": "#534ab7"}),
-                        html.Span(id="ai-thinking", className="thinking ms-2", style={"display": "none"}),
-                        html.Div(id="ai-examples-title", className="section-title mt-3"),
+                        dbc.Button(
+                            id="ai-ask",
+                            color="primary",
+                            className="me-2",
+                            style={"background": "#534ab7", "borderColor": "#534ab7"},
+                        ),
+                        html.Span(
+                            id="ai-thinking",
+                            className="thinking ms-2",
+                            style={"display": "none"},
+                        ),
+                        html.Div(
+                            id="ai-examples-title", className="section-title mt-3"
+                        ),
                         html.Div(id="ai-examples"),
                         html.Hr(),
                         dcc.Loading(
                             html.Div(
-                                [dcc.Markdown(id="ai-response", className="ai-response", link_target="_blank"), html.Div(id="ai-meta", className="ai-meta")]
+                                [
+                                    dcc.Markdown(
+                                        id="ai-response",
+                                        className="ai-response",
+                                        link_target="_blank",
+                                    ),
+                                    html.Div(id="ai-meta", className="ai-meta"),
+                                ]
                             ),
                             type="dot",
                             color="#534ab7",
                         ),
                         html.Div(
                             [
-                                dbc.Button(id="btn-pdf", color="secondary", outline=True, size="sm", className="me-2 mt-2"),
-                                dbc.Button(id="btn-word", color="secondary", outline=True, size="sm", className="mt-2"),
+                                dbc.Button(
+                                    id="btn-pdf",
+                                    color="secondary",
+                                    outline=True,
+                                    size="sm",
+                                    className="me-2 mt-2",
+                                ),
+                                dbc.Button(
+                                    id="btn-word",
+                                    color="secondary",
+                                    outline=True,
+                                    size="sm",
+                                    className="mt-2",
+                                ),
                             ]
                         ),
                     ],
@@ -272,7 +385,15 @@ server = app.server
 
 app.layout = html.Div(
     [
-        dcc.Store(id="store-filters", data={"divisions": [], "markets": ["National average"], "horizon": 16, "year": y1}),
+        dcc.Store(
+            id="store-filters",
+            data={
+                "divisions": [],
+                "markets": ["National average"],
+                "horizon": 16,
+                "year": y1,
+            },
+        ),
         dcc.Store(id="store-ai-history", storage_type="session", data=[]),
         dcc.Store(id="store-last-response", data=None),
         dcc.Download(id="download"),
@@ -283,36 +404,90 @@ app.layout = html.Div(
                 html.Div(id="demo-banner"),
                 dbc.Tabs(
                     [
-                        dbc.Tab(tab_id="tab-weather", id="tab-weather-label", children=html.Div(id="tab-weather", className="pt-3")),
-                        dbc.Tab(tab_id="tab-map", id="tab-map-label", children=html.Div(
-                            [
-                                dbc.Row(
-                                    [
-                                        dbc.Col(dbc.RadioItems(
-                                            id="map-metric",
-                                            options=[
-                                                {"label": "Yield (t/ha)", "value": "yield_t_ha"},
-                                                {"label": "Production (t)", "value": "production_t"},
-                                                {"label": "Area (ha)", "value": "area_ha"},
+                        dbc.Tab(
+                            tab_id="tab-weather",
+                            id="tab-weather-label",
+                            children=html.Div(id="tab-weather", className="pt-3"),
+                        ),
+                        dbc.Tab(
+                            tab_id="tab-map",
+                            id="tab-map-label",
+                            children=html.Div(
+                                [
+                                    dbc.Row(
+                                        [
+                                            dbc.Col(
+                                                dbc.RadioItems(
+                                                    id="map-metric",
+                                                    options=[
+                                                        {
+                                                            "label": "Yield (t/ha)",
+                                                            "value": "yield_t_ha",
+                                                        },
+                                                        {
+                                                            "label": "Production (t)",
+                                                            "value": "production_t",
+                                                        },
+                                                        {
+                                                            "label": "Area (ha)",
+                                                            "value": "area_ha",
+                                                        },
+                                                    ],
+                                                    value="yield_t_ha",
+                                                    inline=True,
+                                                ),
+                                                md=8,
+                                            ),
+                                            dbc.Col(
+                                                dbc.Button(
+                                                    [
+                                                        html.I(
+                                                            className="bi bi-download me-1"
+                                                        ),
+                                                        "CSV",
+                                                    ],
+                                                    id="btn-csv-yields",
+                                                    size="sm",
+                                                    color="secondary",
+                                                    outline=True,
+                                                ),
+                                                md=4,
+                                                className="text-end",
+                                            ),
+                                        ],
+                                        className="pt-3 pb-2",
+                                    ),
+                                    html.Div(id="tab-map"),
+                                ]
+                            ),
+                        ),
+                        dbc.Tab(
+                            tab_id="tab-prices",
+                            id="tab-prices-label",
+                            children=html.Div(id="tab-prices", className="pt-3"),
+                        ),
+                        dbc.Tab(
+                            tab_id="tab-risk",
+                            id="tab-risk-label",
+                            children=html.Div(
+                                [
+                                    html.Div(
+                                        dbc.Button(
+                                            [
+                                                html.I(className="bi bi-download me-1"),
+                                                "CSV",
                                             ],
-                                            value="yield_t_ha", inline=True,
-                                        ), md=8),
-                                        dbc.Col(dbc.Button([html.I(className="bi bi-download me-1"), "CSV"], id="btn-csv-yields",
-                                                           size="sm", color="secondary", outline=True), md=4, className="text-end"),
-                                    ],
-                                    className="pt-3 pb-2",
-                                ),
-                                html.Div(id="tab-map"),
-                            ]
-                        )),
-                        dbc.Tab(tab_id="tab-prices", id="tab-prices-label", children=html.Div(id="tab-prices", className="pt-3")),
-                        dbc.Tab(tab_id="tab-risk", id="tab-risk-label", children=html.Div(
-                            [
-                                html.Div(dbc.Button([html.I(className="bi bi-download me-1"), "CSV"], id="btn-csv-risk",
-                                                    size="sm", color="secondary", outline=True), className="text-end pt-3"),
-                                html.Div(id="tab-risk"),
-                            ]
-                        )),
+                                            id="btn-csv-risk",
+                                            size="sm",
+                                            color="secondary",
+                                            outline=True,
+                                        ),
+                                        className="text-end pt-3",
+                                    ),
+                                    html.Div(id="tab-risk"),
+                                ]
+                            ),
+                        ),
                         dbc.Tab(tab_id="tab-ai", id="tab-ai-label", children=ai_tab),
                     ],
                     id="tabs",
@@ -320,8 +495,36 @@ app.layout = html.Div(
                     className="mt-3",
                 ),
                 html.Div(
-                    "Weather: Open-Meteo · Statistics: BBS / DAM (import your CSVs) · Advice is general guidance — confirm with your Upazila Agriculture Officer or call 16123.",
-                    className="muted text-center my-4",
+                    [
+                        "Developed by ",
+                        html.A(
+                            "Saimim",
+                            href="https://github.com/saimim",
+                            target="_blank",
+                            style={
+                                "color": "inherit",
+                                "textDecoration": "none",
+                                "fontWeight": 600,
+                            },
+                        ),
+                        " and ",
+                        html.A(
+                            "Sayone",
+                            href="https://github.com/Sayone08",
+                            target="_blank",
+                            style={
+                                "color": "inherit",
+                                "textDecoration": "none",
+                                "fontWeight": 600,
+                            },
+                        ),
+                    ],
+                    style={
+                        "textAlign": "center",
+                        "color": "#6c757d",
+                        "fontSize": "0.85rem",
+                        "marginBottom": "1.5rem",
+                    },
                 ),
             ],
             fluid=True,
@@ -350,7 +553,10 @@ def update_labels(lang):
     ok, reason = CLIENT.is_configured()
     ai_badge = dbc.Badge(
         [html.I(className="bi bi-stars me-1"), CLIENT.describe()],
-        color="light", text_color="dark" if not ok else "primary", className="data-badge me-1 border", title=reason,
+        color="light",
+        text_color="dark" if not ok else "primary",
+        className="data-badge me-1 border",
+        title=reason,
     )
     parts = STORE.synthetic_parts()
     if len(parts) == 3:
@@ -360,10 +566,15 @@ def update_labels(lang):
     else:
         badge_text = f"Live data to {STORE.reference_date}"
     data_badge = dbc.Badge(
-        badge_text, color="warning" if parts else "success", className="data-badge", text_color="dark" if parts else None,
+        badge_text,
+        color="warning" if parts else "success",
+        className="data-badge",
+        text_color="dark" if parts else None,
     )
     if "weather" in parts:
-        banner = dbc.Alert(t("demo", lang), color="warning", className="mt-3 mb-0 py-2 small")
+        banner = dbc.Alert(
+            t("demo", lang), color="warning", className="mt-3 mb-0 py-2 small"
+        )
     elif parts:
         names_bn = {"yields": "ফলন", "prices": "বাজারদর"}
         msg = (
@@ -375,13 +586,26 @@ def update_labels(lang):
     else:
         banner = None
     return (
-        t("district", lang), t("crop", lang), t("language", lang), t("filters", lang),
-        t("weather", lang), t("map", lang), t("prices", lang), t("risk", lang), t("ai", lang),
-        html.Div([ai_badge, data_badge]), banner,
+        t("district", lang),
+        t("crop", lang),
+        t("language", lang),
+        t("filters", lang),
+        t("weather", lang),
+        t("map", lang),
+        t("prices", lang),
+        t("risk", lang),
+        t("ai", lang),
+        None,
+        None,
     )
 
 
-@app.callback(Output("offcanvas", "is_open"), Input("btn-filters", "n_clicks"), State("offcanvas", "is_open"), prevent_initial_call=True)
+@app.callback(
+    Output("offcanvas", "is_open"),
+    Input("btn-filters", "n_clicks"),
+    State("offcanvas", "is_open"),
+    prevent_initial_call=True,
+)
 def toggle_filters(_n, is_open):
     return not is_open
 
@@ -398,7 +622,12 @@ def toggle_filters(_n, is_open):
 )
 def apply_filters(_n, divisions, markets, horizon, year):
     markets = (markets or ["National average"])[:4]
-    return {"divisions": divisions or [], "markets": markets, "horizon": horizon, "year": year}, "Filters applied ✓"
+    return {
+        "divisions": divisions or [],
+        "markets": markets,
+        "horizon": horizon,
+        "year": year,
+    }, "Filters applied ✓"
 
 
 # ----------------------------------------------------------------------------- weather tab
@@ -428,11 +657,40 @@ def render_weather(active, district, crop, lang, flt):
         rain_delta = f"{t('normal', lang)} {num(s['normal_rain_mm'], lang)} mm"
     kpis = dbc.Row(
         [
-            dbc.Col(kpi(t("rain7", lang), f"{num(s['rain_total_mm'], lang)} mm", rain_delta), md=3, className="mb-3"),
-            dbc.Col(kpi(t("tmax", lang), f"{num(s['tmax_max'], lang)}°C", f"{t('normal', lang)} {num(s.get('normal_tmax'), lang)}°C"), md=3, className="mb-3"),
-            dbc.Col(kpi(t("tmin", lang), f"{num(s['tmin_min'], lang)}°C", f"{t('normal', lang)} {num(s.get('normal_tmin'), lang)}°C"), md=3, className="mb-3"),
-            dbc.Col(kpi(t("soil", lang), num(s.get("soil_moisture_now"), lang, "{:.2f}") + " m³/m³",
-                        f"ET0 7d: {num(s['et0_total_mm'], lang)} mm"), md=3, className="mb-3"),
+            dbc.Col(
+                kpi(
+                    t("rain7", lang), f"{num(s['rain_total_mm'], lang)} mm", rain_delta
+                ),
+                md=3,
+                className="mb-3",
+            ),
+            dbc.Col(
+                kpi(
+                    t("tmax", lang),
+                    f"{num(s['tmax_max'], lang)}°C",
+                    f"{t('normal', lang)} {num(s.get('normal_tmax'), lang)}°C",
+                ),
+                md=3,
+                className="mb-3",
+            ),
+            dbc.Col(
+                kpi(
+                    t("tmin", lang),
+                    f"{num(s['tmin_min'], lang)}°C",
+                    f"{t('normal', lang)} {num(s.get('normal_tmin'), lang)}°C",
+                ),
+                md=3,
+                className="mb-3",
+            ),
+            dbc.Col(
+                kpi(
+                    t("soil", lang),
+                    num(s.get("soil_moisture_now"), lang, "{:.2f}") + " m³/m³",
+                    f"ET0 7d: {num(s['et0_total_mm'], lang)} mm",
+                ),
+                md=3,
+                className="mb-3",
+            ),
         ]
     )
 
@@ -441,19 +699,35 @@ def render_weather(active, district, crop, lang, flt):
     stage = get_stage(crop, ref)
     hy, start, end, status = current_or_next_season(crop, ref)
     pills = [
-        html.Span(st.label(lang), className="stage-pill" + (" current" if stage and st.key == stage.key else ""))
+        html.Span(
+            st.label(lang),
+            className="stage-pill"
+            + (" current" if stage and st.key == stage.key else ""),
+        )
         for st in CALENDAR[crop]
     ]
-    season_line = (
-        f"{crop_label(crop, lang)} · {season_name_for_date(ref, lang)} · "
-        + (f"{start:%d %b %Y} – {end:%d %b %Y}" if lang == "en" else f"{start:%d-%m-%Y} – {end:%d-%m-%Y}".translate(BN_DIGITS))
+    season_line = f"{crop_label(crop, lang)} · {season_name_for_date(ref, lang)} · " + (
+        f"{start:%d %b %Y} – {end:%d %b %Y}"
+        if lang == "en"
+        else f"{start:%d-%m-%Y} – {end:%d-%m-%Y}".translate(BN_DIGITS)
     )
-    stage_card = card(t("stage", lang), [html.Div(season_line, className="muted mb-2"), html.Div(pills, className="stage-strip")])
+    stage_card = card(
+        t("stage", lang),
+        [
+            html.Div(season_line, className="muted mb-2"),
+            html.Div(pills, className="stage-strip"),
+        ],
+    )
 
     adv_items = [
         html.Div(
             [
-                html.Div([severity_badge(a.severity, lang), html.Span(a.title(lang), className="adv-title")]),
+                html.Div(
+                    [
+                        severity_badge(a.severity, lang),
+                        html.Span(a.title(lang), className="adv-title"),
+                    ]
+                ),
                 html.Div(a.message(lang), className="mt-1"),
             ],
             className=f"advisory {a.severity}",
@@ -469,8 +743,22 @@ def render_weather(active, district, crop, lang, flt):
                     dbc.Col([card(title, adv_items), stage_card], lg=5),
                     dbc.Col(
                         [
-                            card(t("temp_chart", lang), dcc.Graph(figure=charts.temperature_chart(series, fstart, lang), config={"displayModeBar": False})),
-                            card(t("rain_chart", lang), dcc.Graph(figure=charts.rain_chart(series, fstart, lang), config={"displayModeBar": False})),
+                            card(
+                                t("temp_chart", lang),
+                                dcc.Graph(
+                                    figure=charts.temperature_chart(
+                                        series, fstart, lang
+                                    ),
+                                    config={"displayModeBar": False},
+                                ),
+                            ),
+                            card(
+                                t("rain_chart", lang),
+                                dcc.Graph(
+                                    figure=charts.rain_chart(series, fstart, lang),
+                                    config={"displayModeBar": False},
+                                ),
+                            ),
                         ],
                         lg=7,
                     ),
@@ -495,7 +783,9 @@ def render_map(active, district, crop, lang, metric, flt):
         raise PreventUpdate
     flt = flt or {}
     year = flt.get("year", y1)
-    df = STORE.get_yields(crop, divisions=flt.get("divisions") or None, year_range=(year, year))
+    df = STORE.get_yields(
+        crop, divisions=flt.get("divisions") or None, year_range=(year, year)
+    )
     units = {"yield_t_ha": "t/ha", "production_t": "t", "area_ha": "ha"}
     if df.empty:
         return dbc.Alert(f"No {crop} data for {year}", color="secondary")
@@ -503,30 +793,77 @@ def render_map(active, district, crop, lang, metric, flt):
     df["lon"] = df["district"].map(lambda d: DISTRICT_BY_NAME[d]["lon"])
     df["name_bn"] = df["district"].map(lambda d: DISTRICT_BY_NAME[d]["name_bn"])
     df["yield_t_ha"] = df["yield_t_ha"].round(2)
-    fig_map = charts.district_map(df, metric, units[metric], hover_cols=["name_bn", "yield_t_ha", "production_t", "area_ha"])
+    fig_map = charts.district_map(
+        df,
+        metric,
+        units[metric],
+        hover_cols=["name_bn", "yield_t_ha", "production_t", "area_ha"],
+    )
     hist = STORE.get_yields(crop, district)
     nat = STORE.get_yields(crop)
     top = charts.ranked_bar(df, "district", metric, units[metric])
     total_prod = df["production_t"].sum()
     head = dbc.Row(
         [
-            dbc.Col(kpi(f"{crop_label(crop, lang)} · {year}", f"{num(df['yield_t_ha'].mean(), lang, '{:.2f}')} t/ha", "Mean district yield"), md=4, className="mb-3"),
-            dbc.Col(kpi("Total production", f"{num(total_prod / 1e6, lang, '{:.2f}')} Mt", f"{len(df)} districts"), md=4, className="mb-3"),
-            dbc.Col(kpi(district_label(district, lang), f"{num(hist[hist['year'] == year]['yield_t_ha'].mean(), lang, '{:.2f}')} t/ha",
-                        f"National avg {num(nat[nat['year'] == year]['yield_t_ha'].mean(), lang, '{:.2f}')} t/ha"), md=4, className="mb-3"),
+            dbc.Col(
+                kpi(
+                    f"{crop_label(crop, lang)} · {year}",
+                    f"{num(df['yield_t_ha'].mean(), lang, '{:.2f}')} t/ha",
+                    "Mean district yield",
+                ),
+                md=4,
+                className="mb-3",
+            ),
+            dbc.Col(
+                kpi(
+                    "Total production",
+                    f"{num(total_prod / 1e6, lang, '{:.2f}')} Mt",
+                    f"{len(df)} districts",
+                ),
+                md=4,
+                className="mb-3",
+            ),
+            dbc.Col(
+                kpi(
+                    district_label(district, lang),
+                    f"{num(hist[hist['year'] == year]['yield_t_ha'].mean(), lang, '{:.2f}')} t/ha",
+                    f"National avg {num(nat[nat['year'] == year]['yield_t_ha'].mean(), lang, '{:.2f}')} t/ha",
+                ),
+                md=4,
+                className="mb-3",
+            ),
         ]
     )
-    geo_note = "" if SETTINGS.geojson_path.exists() else " (points at district HQs — add a GeoJSON for filled districts, see docs/DATA_SOURCES.md)"
+    geo_note = (
+        ""
+        if SETTINGS.geojson_path.exists()
+        else " (points at district HQs — add a GeoJSON for filled districts, see docs/DATA_SOURCES.md)"
+    )
     return html.Div(
         [
             head,
             dbc.Row(
                 [
-                    dbc.Col(card(f"Map: {units[metric]}{geo_note}", dcc.Graph(figure=fig_map, config={"displayModeBar": False})), lg=7),
+                    dbc.Col(
+                        card(
+                            f"Map: {units[metric]}{geo_note}",
+                            dcc.Graph(figure=fig_map, config={"displayModeBar": False}),
+                        ),
+                        lg=7,
+                    ),
                     dbc.Col(
                         [
-                            card(f"Top districts · {units[metric]}", dcc.Graph(figure=top, config={"displayModeBar": False})),
-                            card(f"{district_label(district, lang)}: yield history", dcc.Graph(figure=charts.yield_trend_chart(hist), config={"displayModeBar": False})),
+                            card(
+                                f"Top districts · {units[metric]}",
+                                dcc.Graph(figure=top, config={"displayModeBar": False}),
+                            ),
+                            card(
+                                f"{district_label(district, lang)}: yield history",
+                                dcc.Graph(
+                                    figure=charts.yield_trend_chart(hist),
+                                    config={"displayModeBar": False},
+                                ),
+                            ),
                         ],
                         lg=5,
                     ),
@@ -536,8 +873,12 @@ def render_map(active, district, crop, lang, metric, flt):
     )
 
 
-@app.callback(Output("download", "data", allow_duplicate=True), Input("btn-csv-yields", "n_clicks"),
-              State("dd-crop", "value"), prevent_initial_call=True)
+@app.callback(
+    Output("download", "data", allow_duplicate=True),
+    Input("btn-csv-yields", "n_clicks"),
+    State("dd-crop", "value"),
+    prevent_initial_call=True,
+)
 def download_yields(_n, crop):
     df = STORE.get_yields(crop)
     return dcc.send_data_frame(df.to_csv, f"yields_{crop}.csv", index=False)
@@ -565,10 +906,28 @@ def render_prices(active, crop, lang, flt):
 
     kpis = dbc.Row(
         [
-            dbc.Col(kpi(f"{CROPS[crop]['price_label']} · {info['market']}", f"Tk {num(info['price_tk_kg'], lang, '{:.2f}')}/kg", info["date"]), md=3, className="mb-3"),
-            dbc.Col(kpi("7-day change", pct(info["change_7d_pct"])), md=3, className="mb-3"),
-            dbc.Col(kpi("30-day change", pct(info["change_30d_pct"])), md=3, className="mb-3"),
-            dbc.Col(kpi("1-year change", pct(info["change_365d_pct"])), md=3, className="mb-3"),
+            dbc.Col(
+                kpi(
+                    f"{CROPS[crop]['price_label']} · {info['market']}",
+                    f"Tk {num(info['price_tk_kg'], lang, '{:.2f}')}/kg",
+                    info["date"],
+                ),
+                md=3,
+                className="mb-3",
+            ),
+            dbc.Col(
+                kpi("7-day change", pct(info["change_7d_pct"])), md=3, className="mb-3"
+            ),
+            dbc.Col(
+                kpi("30-day change", pct(info["change_30d_pct"])),
+                md=3,
+                className="mb-3",
+            ),
+            dbc.Col(
+                kpi("1-year change", pct(info["change_365d_pct"])),
+                md=3,
+                className="mb-3",
+            ),
         ]
     )
     return html.Div(
@@ -576,11 +935,32 @@ def render_prices(active, crop, lang, flt):
             kpis,
             dbc.Row(
                 [
-                    dbc.Col(card(f"{commodity.title()} price, last 2 years (Tk/kg)", dcc.Graph(figure=charts.price_chart(df, markets), config={"displayModeBar": False})), lg=8),
-                    dbc.Col(card("Seasonal pattern (all years)", [
-                        dcc.Graph(figure=charts.seasonal_chart(hist, lang), config={"displayModeBar": False}),
-                        html.Div("Above 1 = month is usually more expensive than the yearly average.", className="muted"),
-                    ]), lg=4),
+                    dbc.Col(
+                        card(
+                            f"{commodity.title()} price, last 2 years (Tk/kg)",
+                            dcc.Graph(
+                                figure=charts.price_chart(df, markets),
+                                config={"displayModeBar": False},
+                            ),
+                        ),
+                        lg=8,
+                    ),
+                    dbc.Col(
+                        card(
+                            "Seasonal pattern (all years)",
+                            [
+                                dcc.Graph(
+                                    figure=charts.seasonal_chart(hist, lang),
+                                    config={"displayModeBar": False},
+                                ),
+                                html.Div(
+                                    "Above 1 = month is usually more expensive than the yearly average.",
+                                    className="muted",
+                                ),
+                            ],
+                        ),
+                        lg=4,
+                    ),
                 ]
             ),
         ]
@@ -601,11 +981,16 @@ def render_risk(active, district, crop, lang, flt):
         raise PreventUpdate
     preds, info = yield_model.predict_current(crop)
     if preds.empty:
-        return dbc.Alert(info.get("error", "No prediction available"), color="secondary")
+        return dbc.Alert(
+            info.get("error", "No prediction available"), color="secondary"
+        )
     divisions = (flt or {}).get("divisions") or []
     view = preds[preds["division"].isin(divisions)] if divisions else preds
     m = info.get("metrics", {})
-    status_txt = {"in_season": "in season (to date + forecast + analog years)", "upcoming": "not started (analog years only)"}.get(info["status"], info["status"])
+    status_txt = {
+        "in_season": "in season (to date + forecast + analog years)",
+        "upcoming": "not started (analog years only)",
+    }.get(info["status"], info["status"])
     my = preds[preds["district"] == district]
     my_card = None
     if not my.empty:
@@ -624,44 +1009,119 @@ def render_risk(active, district, crop, lang, flt):
     head = dbc.Row(
         [
             dbc.Col(my_card, lg=6, className="mb-3"),
-            dbc.Col(kpi("Districts at risk", f"{counts.get('High', 0)} high · {counts.get('Moderate', 0)} moderate",
-                        f"Season {info['start']} → {info['end']} · {status_txt}"), lg=3, className="mb-3"),
-            dbc.Col(kpi("Model accuracy (holdout)", f"±{m.get('mae_t_ha', '–')} t/ha",
-                        f"R² {m.get('r2', '–')} · naive baseline ±{m.get('mae_baseline_t_ha', '–')} · test {m.get('test_years')}"), lg=3, className="mb-3"),
+            dbc.Col(
+                kpi(
+                    "Districts at risk",
+                    f"{counts.get('High', 0)} high · {counts.get('Moderate', 0)} moderate",
+                    f"Season {info['start']} → {info['end']} · {status_txt}",
+                ),
+                lg=3,
+                className="mb-3",
+            ),
+            dbc.Col(
+                kpi(
+                    "Model accuracy (holdout)",
+                    f"±{m.get('mae_t_ha', '–')} t/ha",
+                    f"R² {m.get('r2', '–')} · naive baseline ±{m.get('mae_baseline_t_ha', '–')} · test {m.get('test_years')}",
+                ),
+                lg=3,
+                className="mb-3",
+            ),
         ]
     )
     map_df = view.copy()
-    map_df["risk"] = pd.Categorical(map_df["risk"], categories=["High", "Moderate", "Low"])
-    fig_map = charts.district_map(map_df.astype({"risk": str}), "risk", "Risk", hover_cols=["predicted", "avg_5yr", "change_pct"],
-                                  discrete_colors=charts.RISK_COLOR)
-    table = view[["district", "division", "predicted", "low", "high", "avg_5yr", "change_pct", "risk"]].rename(
-        columns={"predicted": "Predicted t/ha", "low": "Low", "high": "High", "avg_5yr": "5-yr avg", "change_pct": "Change %", "risk": "Risk"}
+    map_df["risk"] = pd.Categorical(
+        map_df["risk"], categories=["High", "Moderate", "Low"]
+    )
+    fig_map = charts.district_map(
+        map_df.astype({"risk": str}),
+        "risk",
+        "Risk",
+        hover_cols=["predicted", "avg_5yr", "change_pct"],
+        discrete_colors=charts.RISK_COLOR,
+    )
+    table = view[
+        [
+            "district",
+            "division",
+            "predicted",
+            "low",
+            "high",
+            "avg_5yr",
+            "change_pct",
+            "risk",
+        ]
+    ].rename(
+        columns={
+            "predicted": "Predicted t/ha",
+            "low": "Low",
+            "high": "High",
+            "avg_5yr": "5-yr avg",
+            "change_pct": "Change %",
+            "risk": "Risk",
+        }
     )
     return html.Div(
         [
             head,
             dbc.Row(
                 [
-                    dbc.Col(card("Risk map (status colours + labels in hover/legend)", dcc.Graph(figure=fig_map, config={"displayModeBar": False})), lg=6),
+                    dbc.Col(
+                        card(
+                            "Risk map (status colours + labels in hover/legend)",
+                            dcc.Graph(figure=fig_map, config={"displayModeBar": False}),
+                        ),
+                        lg=6,
+                    ),
                     dbc.Col(
                         [
-                            card("Most affected districts (% vs 5-year average)", dcc.Graph(figure=charts.change_bar(view), config={"displayModeBar": False})),
-                            card("What drives the model", dcc.Graph(figure=charts.importance_chart(info.get("importance", []), yield_model.FEATURE_LABELS, lang), config={"displayModeBar": False})),
+                            card(
+                                "Most affected districts (% vs 5-year average)",
+                                dcc.Graph(
+                                    figure=charts.change_bar(view),
+                                    config={"displayModeBar": False},
+                                ),
+                            ),
+                            card(
+                                "What drives the model",
+                                dcc.Graph(
+                                    figure=charts.importance_chart(
+                                        info.get("importance", []),
+                                        yield_model.FEATURE_LABELS,
+                                        lang,
+                                    ),
+                                    config={"displayModeBar": False},
+                                ),
+                            ),
                         ],
                         lg=6,
                     ),
                 ]
             ),
-            card("All districts", html.Div(dbc.Table.from_dataframe(table, striped=True, hover=True, size="sm"), style={"maxHeight": "420px", "overflowY": "auto"})),
+            card(
+                "All districts",
+                html.Div(
+                    dbc.Table.from_dataframe(
+                        table, striped=True, hover=True, size="sm"
+                    ),
+                    style={"maxHeight": "420px", "overflowY": "auto"},
+                ),
+            ),
         ]
     )
 
 
-@app.callback(Output("download", "data", allow_duplicate=True), Input("btn-csv-risk", "n_clicks"),
-              State("dd-crop", "value"), prevent_initial_call=True)
+@app.callback(
+    Output("download", "data", allow_duplicate=True),
+    Input("btn-csv-risk", "n_clicks"),
+    State("dd-crop", "value"),
+    prevent_initial_call=True,
+)
 def download_risk(_n, crop):
     preds, _ = yield_model.predict_current(crop)
-    return dcc.send_data_frame(preds.drop(columns=["drivers"]).to_csv, f"yield_risk_{crop}.csv", index=False)
+    return dcc.send_data_frame(
+        preds.drop(columns=["drivers"]).to_csv, f"yield_risk_{crop}.csv", index=False
+    )
 
 
 # ----------------------------------------------------------------------------- AI tab
@@ -680,25 +1140,47 @@ def download_risk(_n, crop):
 )
 def ai_static(lang):
     presets = [
-        dbc.Button(spec["label_bn"] if lang == "bn" else spec["label_en"], id={"type": "preset", "key": key},
-                   color="light", className="preset-btn border")
+        dbc.Button(
+            spec["label_bn"] if lang == "bn" else spec["label_en"],
+            id={"type": "preset", "key": key},
+            color="light",
+            className="preset-btn border",
+        )
         for key, spec in ai_pipeline.PRESETS.items()
     ]
     examples = [
-        dbc.Badge(q, id={"type": "example", "idx": i}, color="light", text_color="dark", className="example-chip border")
+        dbc.Badge(
+            q,
+            id={"type": "example", "idx": i},
+            color="light",
+            text_color="dark",
+            className="example-chip border",
+        )
         for i, q in enumerate(ai_pipeline.EXAMPLE_QUESTIONS[lang])
     ]
     ok, reason = CLIENT.is_configured()
     model_info = [
         html.Div([html.I(className="bi bi-cpu me-1"), CLIENT.describe()]),
-        html.Div(reason if not ok else "Router → tools → advisor. Numbers come only from the app's data.", className="mt-1"),
+        html.Div(
+            (
+                reason
+                if not ok
+                else "Router → tools → advisor. Numbers come only from the app's data."
+            ),
+            className="mt-1",
+        ),
     ]
     return (
-        t("presets", lang), presets, t("examples", lang), examples, t("ask_ph", lang),
+        t("presets", lang),
+        presets,
+        t("examples", lang),
+        examples,
+        t("ask_ph", lang),
         [html.I(className="bi bi-send me-1"), t("ask", lang)],
         [html.I(className="bi bi-file-earmark-pdf me-1"), t("export_pdf", lang)],
         [html.I(className="bi bi-file-earmark-word me-1"), t("export_word", lang)],
-        t("history", lang), model_info,
+        t("history", lang),
+        model_info,
     )
 
 
@@ -734,14 +1216,22 @@ app.clientside_callback(
 
 
 def _meta_line(resp: dict, lang: str) -> str:
-    mode = "AI" if resp["mode"] == "llm" else ("নিয়মভিত্তিক" if lang == "bn" else "Rule-based")
+    mode = (
+        "AI"
+        if resp["mode"] == "llm"
+        else ("নিয়মভিত্তিক" if lang == "bn" else "Rule-based")
+    )
     parts = [mode]
     if resp.get("model"):
         parts.append(resp["model"])
     if resp.get("tools_used"):
         parts.append("tools: " + ", ".join(dict.fromkeys(resp["tools_used"])))
     if resp.get("timings"):
-        parts.append(" · ".join(f"{k.replace('_s', '')} {v}s" for k, v in resp["timings"].items()))
+        parts.append(
+            " · ".join(
+                f"{k.replace('_s', '')} {v}s" for k, v in resp["timings"].items()
+            )
+        )
     line = " · ".join(parts)
     if resp.get("notice"):
         line += f"  ⚠ {resp['notice']}"
@@ -774,7 +1264,11 @@ def run_ai(ask_clicks, preset_clicks, question, district, crop, lang, history):
         resp = ai_pipeline.run_preset(trig["key"], district, crop, lang)
     else:
         if not question or not question.strip():
-            msg = "অনুগ্রহ করে একটি প্রশ্ন লিখুন।" if lang == "bn" else "Please type a question first."
+            msg = (
+                "অনুগ্রহ করে একটি প্রশ্ন লিখুন।"
+                if lang == "bn"
+                else "Please type a question first."
+            )
             return msg, "", no_update, no_update, hidden
         resp = ai_pipeline.run_question(question, district, crop, lang, history=history)
     data = resp.to_dict()
@@ -782,16 +1276,28 @@ def run_ai(ask_clicks, preset_clicks, question, district, crop, lang, history):
     return resp.markdown, _meta_line(data, lang), data, history, hidden
 
 
-@app.callback(Output("ai-history", "children"), Input("store-ai-history", "data"), Input("radio-lang", "value"))
+@app.callback(
+    Output("ai-history", "children"),
+    Input("store-ai-history", "data"),
+    Input("radio-lang", "value"),
+)
 def render_history(history, lang):
     if not history:
         return html.Div("—", className="muted")
     items = []
     for i, h in enumerate(history):
-        label = h.get("question", "")[:70] + ("…" if len(h.get("question", "")) > 70 else "")
+        label = h.get("question", "")[:70] + (
+            "…" if len(h.get("question", "")) > 70 else ""
+        )
         items.append(
             html.Div(
-                [html.Div(label), html.Div(f"{h.get('created_at', '')} · {district_label(h['district'], lang)} · {crop_label(h['crop'], lang)}", className="muted small")],
+                [
+                    html.Div(label),
+                    html.Div(
+                        f"{h.get('created_at', '')} · {district_label(h['district'], lang)} · {crop_label(h['crop'], lang)}",
+                        className="muted small",
+                    ),
+                ],
                 id={"type": "history", "idx": i},
                 className="history-item",
                 n_clicks=0,
@@ -827,7 +1333,11 @@ def show_history(clicks, history, lang):
 def export_answer(_pdf, _word, resp, lang):
     if not resp:
         raise PreventUpdate
-    title = "কৃষি পরামর্শ — Crop & Weather Advisor" if lang == "bn" else "Crop & Weather Advisory"
+    title = (
+        "কৃষি পরামর্শ — Crop & Weather Advisor"
+        if lang == "bn"
+        else "Crop & Weather Advisory"
+    )
     meta = {
         **resp,
         "district": f"{resp['district']} ({district_label(resp['district'], 'bn')})",
@@ -850,9 +1360,17 @@ def _start_scheduler() -> None:
     from backend.etl import nightly_job
 
     sched = BackgroundScheduler(timezone="Asia/Dhaka")
-    sched.add_job(nightly_job, "cron", hour=SETTINGS.scheduler_hour, minute=7, id="weather_refresh")
+    sched.add_job(
+        nightly_job,
+        "cron",
+        hour=SETTINGS.scheduler_hour,
+        minute=7,
+        id="weather_refresh",
+    )
     sched.start()
-    print(f"[scheduler] Nightly weather refresh at {SETTINGS.scheduler_hour:02d}:07 Asia/Dhaka")
+    print(
+        f"[scheduler] Nightly weather refresh at {SETTINGS.scheduler_hour:02d}:07 Asia/Dhaka"
+    )
 
 
 if __name__ == "__main__":
