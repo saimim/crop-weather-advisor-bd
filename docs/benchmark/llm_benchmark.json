@@ -1,0 +1,361 @@
+{
+  "summary": {
+    "questions": 12,
+    "correct": 7,
+    "columns_ok": 7,
+    "format_ok": 2,
+    "complete": 7,
+    "auto_retries": 1,
+    "mean_latency_s": 41.3,
+    "models": [
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "recursive/flint-v1.1:free"
+    ],
+    "context_follow_up_correct": true,
+    "run_at": "2026-12-11 23:26",
+    "data_until": "2026-12-11"
+  },
+  "rows": [
+    {
+      "id": 1,
+      "question": "Which district received the most rainfall in 2025?",
+      "expected": "Sylhet",
+      "kind": "name",
+      "correct": false,
+      "columns_ok": false,
+      "format_ok": false,
+      "complete": false,
+      "retries": 0,
+      "mode": "error",
+      "latency_s": 7.71,
+      "model": null,
+      "errors": [
+        "openrouter/free: empty answer"
+      ],
+      "code": "",
+      "result_head": null,
+      "answer": "AI model unavailable: openrouter/free: empty answer",
+      "caption": ""
+    },
+    {
+      "id": 2,
+      "question": "What was the average maximum temperature in Rajshahi division in April 2025?",
+      "expected": 33.92,
+      "kind": "number",
+      "correct": false,
+      "columns_ok": false,
+      "format_ok": false,
+      "complete": false,
+      "retries": 0,
+      "mode": "error",
+      "latency_s": 57.12,
+      "model": null,
+      "errors": [
+        "openrouter/free: empty answer"
+      ],
+      "code": "",
+      "result_head": null,
+      "answer": "AI model unavailable: openrouter/free: empty answer",
+      "caption": ""
+    },
+    {
+      "id": 3,
+      "question": "How many days did Sylhet district get more than 44 mm of precipitation in 2024?",
+      "expected": 26,
+      "kind": "count",
+      "correct": true,
+      "columns_ok": true,
+      "format_ok": false,
+      "complete": true,
+      "retries": 0,
+      "mode": "llm",
+      "latency_s": 14.37,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "errors": [
+        "openrouter/free: empty answer"
+      ],
+      "code": "w = weather[(~weather.is_forecast) & (weather.district == 'Sylhet') & (weather.date.dt.year == 2024)]\ncount = w[w.rain_mm > 44].shape[0]\nresult = pd.DataFrame({'days_gt_44_mm': [count]}).sort_values('days_gt_44_mm', ascending=False).round(1)",
+      "result_head": [
+        {
+          "days_gt_44_mm": 26
+        }
+      ],
+      "answer": "AI model unavailable: openrouter/free: empty answer\n\nResult:\n\n| days_gt_44_mm |\n|---|\n| 26 |",
+      "caption": "Result for: How many days did Sylhet district get more than 44 mm of precipitation in 2024?"
+    },
+    {
+      "id": 4,
+      "question": "Which zila had the coldest nights on average in January 2025?",
+      "expected": "Thakurgaon",
+      "kind": "name",
+      "correct": false,
+      "columns_ok": false,
+      "format_ok": false,
+      "complete": false,
+      "retries": 0,
+      "mode": "error",
+      "latency_s": 65.86,
+      "model": null,
+      "errors": [
+        "openrouter/free: empty answer"
+      ],
+      "code": "",
+      "result_head": null,
+      "answer": "AI model unavailable: openrouter/free: empty answer",
+      "caption": ""
+    },
+    {
+      "id": 5,
+      "question": "Using average daily rainfall, which division was the driest region in 2024?",
+      "expected": "Rajshahi",
+      "kind": "name",
+      "correct": true,
+      "columns_ok": true,
+      "format_ok": false,
+      "complete": true,
+      "retries": 0,
+      "mode": "llm",
+      "latency_s": 60.89,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "errors": [
+        "openrouter/free: empty answer"
+      ],
+      "code": "w = weather[(~weather.is_forecast) & (weather.date.dt.year == 2024)]\nresult = (w.groupby('division', as_index=False)['rain_mm'].mean()\n          .rename(columns={'rain_mm': 'rain_mm_avg_daily'})\n          .sort_values('rain_mm_avg_daily', ascending=True)\n          .round(2))",
+      "result_head": [
+        {
+          "division": "Rajshahi",
+          "rain_mm_avg_daily": 4.27
+        },
+        {
+          "division": "Khulna",
+          "rain_mm_avg_daily": 5.26
+        },
+        {
+          "division": "Dhaka",
+          "rain_mm_avg_daily": 5.35
+        },
+        {
+          "division": "Mymensingh",
+          "rain_mm_avg_daily": 5.56
+        },
+        {
+          "division": "Rangpur",
+          "rain_mm_avg_daily": 6.49
+        }
+      ],
+      "answer": "AI model unavailable: openrouter/free: empty answer\n\nResult:\n\n| division | rain_mm_avg_daily |\n|---|---|\n| Rajshahi | 4.27 |\n| Khulna | 5.26 |\n| Dhaka | 5.35 |\n| Mymensingh | 5.56 |\n| Rangpur | 6.49 |\n| Chattogram | 6.54 |\n| Barishal | 6.83 |\n| Sylhet | 8.48 |",
+      "caption": "Result for: Using average daily rainfall, which division was the driest region in 2024?"
+    },
+    {
+      "id": 6,
+      "question": "Which month of 2025 was the wettest in Bogura?",
+      "expected": 8,
+      "kind": "month",
+      "correct": true,
+      "columns_ok": true,
+      "format_ok": false,
+      "complete": true,
+      "retries": 0,
+      "mode": "llm",
+      "latency_s": 17.33,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "errors": [
+        "openrouter/free: empty answer"
+      ],
+      "code": "w = weather[(~weather.is_forecast) & (weather.district == 'Bogura') & (weather.date.dt.year == 2025)]\nmonthly = (w.groupby(w.date.dt.month)['rain_mm'].sum().rename('rain_mm_total').reset_index())\nresult = monthly.nlargest(1, 'rain_mm_total').reset_index(drop=True)\nresult['rain_mm_total'] = result['rain_mm_total'].round(1)",
+      "result_head": [
+        {
+          "date": 8,
+          "rain_mm_total": 328.1
+        }
+      ],
+      "answer": "AI model unavailable: openrouter/free: empty answer\n\nResult:\n\n| date | rain_mm_total |\n|---|---|\n| 8 | 328.1 |",
+      "caption": "Result for: Which month of 2025 was the wettest in Bogura?"
+    },
+    {
+      "id": 7,
+      "question": "Which division had the highest average soil moisture in 2025?",
+      "expected": "Sylhet",
+      "kind": "name",
+      "correct": false,
+      "columns_ok": false,
+      "format_ok": false,
+      "complete": false,
+      "retries": 0,
+      "mode": "error",
+      "latency_s": 4.61,
+      "model": null,
+      "errors": [
+        "openrouter/free: empty answer"
+      ],
+      "code": "",
+      "result_head": null,
+      "answer": "AI model unavailable: openrouter/free: empty answer",
+      "caption": ""
+    },
+    {
+      "id": 8,
+      "question": "List the top 5 districts by Boro rice yield in 2026.",
+      "expected": [
+        "Naogaon",
+        "Narsingdi",
+        "Feni",
+        "Lalmonirhat",
+        "Madaripur"
+      ],
+      "kind": "set",
+      "correct": true,
+      "columns_ok": true,
+      "format_ok": true,
+      "complete": true,
+      "retries": 0,
+      "mode": "llm",
+      "latency_s": 96.22,
+      "model": "recursive/flint-v1.1:free",
+      "errors": [],
+      "code": "y = yields[(yields.crop == 'boro') & (yields.year == 2026)]\nresult = (y.groupby('district', as_index=False)['yield_t_ha']\n          .sum()\n          .rename(columns={'yield_t_ha': 'yield_t_ha_total'})\n          .sort_values('yield_t_ha_total', ascending=False)\n          .head(5)\n          .round(2))",
+      "result_head": [
+        {
+          "district": "Naogaon",
+          "yield_t_ha_total": 5.36
+        },
+        {
+          "district": "Narsingdi",
+          "yield_t_ha_total": 5.27
+        },
+        {
+          "district": "Feni",
+          "yield_t_ha_total": 5.27
+        },
+        {
+          "district": "Lalmonirhat",
+          "yield_t_ha_total": 5.26
+        },
+        {
+          "district": "Madaripur",
+          "yield_t_ha_total": 5.14
+        }
+      ],
+      "answer": "**The top 5 districts for Boro rice yield in 2026 are Naogaon (5.36 t/ha), Narsingdi (5.27 t/ha), Feni (5.27 t/ha), Lalmonirhat (5.26 t/ha), and Madaripur (5.14 t/ha).**\n\n- Naogaon leads with 5.36 t/ha, suggesting favorable soil, water management, or variety adoption.\n- Narsingdi and Feni tie at 5.27 t/ha, indicating consistent high productivity in those regions.\n- The narrow range (5.14–5.36 t/ha) shows that small improvements could shift rankings significantly.\n- Farmers in lower-yielding districts can benchmark against these leaders to identify yield gaps.\n\nNote: Yields are demo data.",
+      "caption": "Top 5 districts by Boro rice yield in 2026, led by Naogaon at 5.36 t/ha."
+    },
+    {
+      "id": 9,
+      "question": "What is the latest national average price of potato per kg?",
+      "expected": 43.0,
+      "kind": "number",
+      "correct": true,
+      "columns_ok": true,
+      "format_ok": true,
+      "complete": true,
+      "retries": 1,
+      "mode": "llm",
+      "latency_s": 14.83,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "errors": [
+        "KeyError: 'date'"
+      ],
+      "code": "latest_date = prices['date'].max()\nresult = (prices[(prices['commodity'] == 'potato') & (prices['market'] == 'National average') & (prices['date'] == latest_date)]\n          .loc[:, ['date', 'price_tk_kg']]\n          .rename(columns={'price_tk_kg': 'price_tk_kg'})\n          .round(2)\n          .sort_values('date', ascending=False)\n          .head(1))",
+      "result_head": [
+        {
+          "date": "2026-12-11 00:00:00",
+          "price_tk_kg": 43.0
+        }
+      ],
+      "answer": "**43.0 tk/kg**\n\n- Price recorded on 2026-12-11: 43.0 tk/kg.  \n- Reflects current market rate for potatoes.  \n- Farmers can use this figure to plan sales and budgeting.\n\nNote: yields and prices are demo data.",
+      "caption": "National average potato price per kilogram in Bangladesh on 2026-12-11."
+    },
+    {
+      "id": 10,
+      "question": "On which day in 2024 did Chuadanga record its highest temperature, and how hot was it?",
+      "expected": [
+        "2024-04-30",
+        43.6
+      ],
+      "kind": "date_value",
+      "correct": false,
+      "columns_ok": false,
+      "format_ok": false,
+      "complete": false,
+      "retries": 0,
+      "mode": "error",
+      "latency_s": 77.12,
+      "model": null,
+      "errors": [
+        "openrouter/free: empty answer"
+      ],
+      "code": "",
+      "result_head": null,
+      "answer": "AI model unavailable: openrouter/free: empty answer",
+      "caption": ""
+    },
+    {
+      "id": 11,
+      "question": "Which district was the most humid on average in 2025?",
+      "expected": "Patuakhali",
+      "kind": "name",
+      "correct": true,
+      "columns_ok": true,
+      "format_ok": false,
+      "complete": true,
+      "retries": 0,
+      "mode": "llm",
+      "latency_s": 70.43,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "errors": [
+        "openrouter/free: empty answer"
+      ],
+      "code": "w = weather[(~weather.is_forecast) & (weather.date.dt.year == 2025)]\nresult = (w.groupby('district', as_index=False)['rh_mean']\n          .mean()\n          .rename(columns={'rh_mean': 'rh_mean_avg_pct'})\n          .sort_values('rh_mean_avg_pct', ascending=False)\n          .head(1)\n          .round(1))",
+      "result_head": [
+        {
+          "district": "Patuakhali",
+          "rh_mean_avg_pct": 82.4
+        }
+      ],
+      "answer": "AI model unavailable: openrouter/free: empty answer\n\nResult:\n\n| district | rh_mean_avg_pct |\n|---|---|\n| Patuakhali | 82.4 |",
+      "caption": "Result for: Which district was the most humid on average in 2025?"
+    },
+    {
+      "id": 12,
+      "question": "২০২৫ সালে কোন জেলায় সবচেয়ে বেশি বৃষ্টি হয়েছে?",
+      "expected": "Sylhet",
+      "kind": "name",
+      "correct": true,
+      "columns_ok": true,
+      "format_ok": false,
+      "complete": true,
+      "retries": 0,
+      "mode": "llm",
+      "latency_s": 9.16,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "errors": [
+        "openrouter/free: empty answer"
+      ],
+      "code": "w = weather[(~weather.is_forecast) & (weather.date.dt.year == 2025)]\nresult = (w.groupby('district', as_index=False)['rain_mm']\n          .sum()\n          .rename(columns={'rain_mm': 'rain_mm_total'})\n          .sort_values('rain_mm_total', ascending=False)\n          .head(1))",
+      "result_head": [
+        {
+          "district": "Sylhet",
+          "rain_mm_total": 3919.8
+        }
+      ],
+      "answer": "এআই মডেল পাওয়া যায়নি: openrouter/free: empty answer\n\nফলাফল:\n\n| district | rain_mm_total |\n|---|---|\n| Sylhet | 3919.8 |",
+      "caption": "Result for: ২০২৫ সালে কোন জেলায় সবচেয়ে বেশি বৃষ্টি হয়েছে?"
+    }
+  ],
+  "context": {
+    "first_question": "What was the total rainfall in Dhaka district in 2025?",
+    "follow_up": "And in 2024?",
+    "expected_2024_total_mm": 1895.1,
+    "follow_up_code": "w = weather[(~weather.is_forecast) & (weather.district == 'Dhaka') & (weather.date.dt.year == 2024)]\nresult = pd.DataFrame({'district': ['Dhaka'], 'year': [2024], 'rain_mm_total': [round(w['rain_mm'].sum(), 1)]})",
+    "follow_up_correct": true,
+    "follow_up_result": [
+      {
+        "district": "Dhaka",
+        "year": 2024,
+        "rain_mm_total": 1895.1
+      }
+    ]
+  }
+}
