@@ -25,6 +25,12 @@ class LLMResult:
     provider: str
     elapsed_s: float
     usage: dict = field(default_factory=dict)
+    finish_reason: str | None = None
+
+    @property
+    def truncated(self) -> bool:
+        """True when the model stopped because it hit max_tokens (finish_reason == "length")."""
+        return (self.finish_reason or "").lower() in ("length", "max_tokens")
 
 
 _THINK_RE = re.compile(r"<think>.*?</think>", flags=re.S | re.I)
@@ -126,7 +132,7 @@ class LLMClient:
                 try:
                     r = requests.post(url, headers=self._headers(), json=payload, timeout=self.s.llm_timeout)
                 except requests.Timeout:
-                    last_error = f"{model}: timed out after {self.s.llm_timeout}s"
+                    last_error = f"{model}: no answer within {self.s.llm_timeout}s (timeout)"
                     break
                 except requests.ConnectionError as exc:
                     last_error = f"cannot reach {self.base_url} ({exc.__class__.__name__})"
@@ -147,12 +153,17 @@ class LLMClient:
                     if not text:
                         last_error = f"{model}: empty answer"
                         break
+                    try:
+                        finish = data["choices"][0].get("finish_reason") or data["choices"][0].get("native_finish_reason")
+                    except (KeyError, IndexError, TypeError, AttributeError):
+                        finish = None
                     return LLMResult(
                         text=text,
                         model=data.get("model", model),
                         provider=self.provider,
                         elapsed_s=round(time.perf_counter() - t0, 2),
                         usage=data.get("usage") or {},
+                        finish_reason=finish,
                     )
 
                 body = r.text[:300]
