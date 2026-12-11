@@ -1,7 +1,8 @@
-"""AI advisor pipeline.
+"""Farm-advisor pipeline (Task D4: multi-turn reasoning agent).
 
-Preset path :  preset button -> fixed tool set (facts) -> Phase 3 advisor LLM
-Question path: question -> Phase 1 router LLM (JSON tool plan) -> Phase 2 tools -> Phase 3 advisor LLM
+Preset path :  preset button -> fixed tool set (facts) -> advisor LLM writes the answer
+Question path: question -> ReAct agent loop (thought -> tool call -> observation, up to 5 steps; tools include
+               query_weather and visualize) -> advisor LLM writes the answer from the observations
 
 Every step degrades gracefully: if the LLM is not configured or fails, a keyword router and a
 rule-based Markdown template produce the answer, so the app is always usable.
@@ -128,6 +129,9 @@ class AdvisorResponse:
     timings: dict = field(default_factory=dict)
     notice: str | None = None
     created_at: str = field(default_factory=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
+    trace: list[dict] = field(default_factory=list)  # ReAct reasoning chain for the debug panel
+    chart: dict | None = None  # chart requested by the agent's `visualize` tool
+    kind: str = "advisor"
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -209,56 +213,7 @@ def _rice_in_field() -> str:
     return "boro"
 
 
-# ----------------------------------------------------------------------------- Phase 1: router
-ROUTER_SYSTEM = """You are the router of a Bangladesh crop & weather advisory app. Decide which data tools are needed to answer the farmer's question.
-
-Available tools:
-{catalog}
-
-Valid crop keys: boro, aman, aus, wheat, potato, jute, maize, mustard. If the farmer just says "rice"/"ধান", use "{rice}" (the rice season in the field now).
-Current selection in the app: district="{district}", crop="{crop}". Today is {date} ({season}).
-
-Rules:
-- Reply with ONE JSON object and nothing else.
-- Use English district names (e.g. Bogura, Rangpur, Cox's Bazar, Chattogram). Translate Bangla names (বগুড়া -> Bogura).
-- If the question does not name a district or crop, use the current selection.
-- Choose 1 to 4 tool calls. For search_guidelines write a short English query.
-- If the question is not about farming, crops, weather, markets or this app, set "off_topic": true and "calls": [].
-
-JSON format:
-{{"district": "Bogura", "crop": "boro", "off_topic": false, "calls": [{{"tool": "get_weather_forecast", "args": {{"district": "Bogura", "days": 7}}}}]}}"""
-
-
-def llm_route(question: str, district: str, crop: str, history: list[dict] | None) -> tuple[dict, str, float]:
-    ref = STORE.ensure_loaded().reference_date
-    system = ROUTER_SYSTEM.format(
-        catalog=tool_catalog(),
-        rice=_rice_in_field(),
-        district=district,
-        crop=crop,
-        date=ref.isoformat(),
-        season=season_name_for_date(ref, "en"),
-    )
-    user = f"Question: {question}"
-    if history:
-        prev = history[-1]
-        user = f"Previous question (for context): {prev.get('question', '')}\n" + user
-    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-
-    res = CLIENT.chat(messages, temperature=0, max_tokens=500, json_mode=True)
-    try:
-        plan = parse_json(res.text)
-    except (ValueError, json.JSONDecodeError) as exc:
-        # retry once, telling the model what went wrong
-        messages += [
-            {"role": "assistant", "content": res.text[:1500]},
-            {"role": "user", "content": f"That was not valid JSON ({exc}). Reply with only the JSON object."},
-        ]
-        res = CLIENT.chat(messages, temperature=0, max_tokens=500, json_mode=True)
-        plan = parse_json(res.text)
-    return plan, res.model, res.elapsed_s
-
-
+# ----------------------------------------------------------------------------- offline router
 def keyword_route(question: str, district: str, crop: str) -> dict:
     """Offline router: detects districts/crops and intent from keywords (English + Bangla)."""
     q = question.lower()
@@ -303,15 +258,6 @@ def keyword_route(question: str, district: str, crop: str) -> dict:
             seen.add(key)
             uniq.append((name, args))
     return {"district": d, "crop": c, "off_topic": False, "calls": uniq[:5]}
-
-
-def _plan_to_calls(plan: dict) -> list[tuple[str, dict]]:
-    calls = []
-    for item in plan.get("calls") or []:
-        if isinstance(item, dict) and item.get("tool"):
-            args = item.get("args") if isinstance(item.get("args"), dict) else {}
-            calls.append((str(item["tool"]), args))
-    return calls[:4]
 
 
 # ----------------------------------------------------------------------------- Phase 3: advisor
@@ -483,58 +429,122 @@ def run_preset(preset: str, district: str, crop: str, lang: str = "bn") -> Advis
     return _advise(question, facts, district, crop, lang, used, timings, preset)
 
 
+AGENT_SYSTEM = """You are a ReAct-style reasoning agent for a Bangladesh crop & weather advisory app.
+You solve the farmer's request step by step. At EVERY step reply with ONE JSON object and nothing else:
+{{"thought": "<one short sentence of reasoning>", "action": "<tool name or final_answer>", "args": {{...}}}}
+
+Tools:
+{catalog}
+
+Rules:
+- Look at the observations you already have before choosing the next tool. Do not repeat a call.
+- Use 1 to 4 tools, then action "final_answer" with args {{}} (a separate writer composes the answer from your observations).
+- Use "visualize" when a chart helps the farmer (e.g. rain or temperature over the coming days).
+- Valid crop keys: boro, aman, aus, wheat, potato, jute, maize, mustard ("rice"/ধান -> "{rice}").
+- Use English district names (বগুড়া -> Bogura). If the request names none, use the app selection.
+- If the request is not about farming, crops, weather or markets, reply with action "final_answer" and args {{"off_topic": true}}.
+
+App selection: district="{district}", crop="{crop}". Today is {date} ({season})."""
+
+MAX_AGENT_STEPS = 5
+
+
+def _summarise(obs: dict, limit: int = 2500) -> str:
+    text = json.dumps(obs, ensure_ascii=False, default=str)
+    return text if len(text) <= limit else text[:limit] + "…"
+
+
+def agent_loop(question: str, district: str, crop: str, lang: str, history: list[dict] | None):
+    """ReAct loop: thought -> action -> observation, until final_answer. Returns (facts, trace, chart, off_topic)."""
+    ref = STORE.ensure_loaded().reference_date
+    system = AGENT_SYSTEM.format(
+        catalog=tool_catalog(), rice=_rice_in_field(), district=district, crop=crop,
+        date=ref.isoformat(), season=season_name_for_date(ref, "en"),
+    )
+    messages = [{"role": "system", "content": system}]
+    for h in (history or [])[-5:]:  # conversational context (last 5 interactions)
+        messages.append({"role": "user", "content": f"Earlier request: {h.get('question', '')}"})
+        messages.append({"role": "assistant", "content": f"Earlier answer (summary): {h.get('markdown', '')[:300]}"})
+    messages.append({"role": "user", "content": f"Request: {question}"})
+    ctx = _ctx(district, crop, lang, question)
+    facts: dict = {}
+    trace: list[dict] = []
+    chart = None
+    for step in range(1, MAX_AGENT_STEPS + 1):
+        t0 = time.perf_counter()
+        res = CLIENT.chat(messages, temperature=0, max_tokens=400, json_mode=True)
+        try:
+            decision = parse_json(res.text)
+        except (ValueError, json.JSONDecodeError):
+            messages += [{"role": "assistant", "content": res.text[:800]},
+                         {"role": "user", "content": "Reply with ONE JSON object only: {\"thought\", \"action\", \"args\"}."}]
+            res = CLIENT.chat(messages, temperature=0, max_tokens=400, json_mode=True)
+            decision = parse_json(res.text)
+        action = str(decision.get("action") or "final_answer")
+        args = decision.get("args") if isinstance(decision.get("args"), dict) else {}
+        entry = {"step": step, "thought": str(decision.get("thought", ""))[:300], "action": action, "args": args,
+                 "model": res.model}
+        if action == "final_answer":
+            entry["ms"] = round((time.perf_counter() - t0) * 1000)
+            trace.append(entry)
+            return facts, trace, chart, bool(args.get("off_topic"))
+        try:
+            obs = run_tool(action, args, ctx)
+            key = action if action not in facts else f"{action}_{step}"
+            facts[key] = obs
+            if action == "visualize":
+                chart = obs.get("chart")
+            entry["observation"] = _summarise(obs, 400)
+        except (ToolError, Exception) as exc:  # the agent sees the error and can correct itself
+            obs = {"error": f"{type(exc).__name__}: {exc}"}
+            entry["observation"] = obs["error"]
+            facts.setdefault("tool_errors", []).append(f"{action}: {exc}")
+        entry["ms"] = round((time.perf_counter() - t0) * 1000)
+        trace.append(entry)
+        messages += [{"role": "assistant", "content": json.dumps(decision, ensure_ascii=False)},
+                     {"role": "user", "content": f"Observation: {_summarise(obs)}"}]
+    trace.append({"step": MAX_AGENT_STEPS + 1, "thought": "Step limit reached", "action": "final_answer", "args": {}})
+    return facts, trace, chart, False
+
+
 def run_question(
     question: str, district: str, crop: str, lang: str = "bn", history: list[dict] | None = None
 ) -> AdvisorResponse:
+    """Farm-advisor mode: ReAct agent (LLM) with a keyword-router fallback when the LLM is unavailable."""
     STORE.ensure_loaded()
     question = question.strip()
     timings: dict = {}
     notice = None
     ok, reason = CLIENT.is_configured()
-    plan = None
     if ok:
         t0 = time.perf_counter()
         try:
-            plan, _model, _ = llm_route(question, district, crop, history)
-            timings["router_s"] = round(time.perf_counter() - t0, 2)
+            facts, trace, chart, off_topic = agent_loop(question, district, crop, lang, history)
+            timings["agent_s"] = round(time.perf_counter() - t0, 2)
+            if off_topic:
+                msg = ("দুঃখিত, আমি শুধু কৃষি, ফসল, আবহাওয়া ও বাজারদর বিষয়ে সাহায্য করতে পারি।" if lang == "bn"
+                       else "Sorry — I can only help with farming, crops, weather and market prices.")
+                return AdvisorResponse(msg, "llm", question, district, crop, lang, None, None, [], timings, None, trace=trace)
+            if facts:
+                d = next((v.get("district") for v in facts.values() if isinstance(v, dict) and v.get("district")), district)
+                c = next((v.get("crop") for v in facts.values() if isinstance(v, dict) and v.get("crop") in CROPS), crop)
+                used = [t["action"] for t in trace if t["action"] != "final_answer"]
+                resp = _advise(question, facts, d, c, lang, used, timings, None, notice=notice)
+                resp.trace, resp.chart = trace, chart
+                return resp
+            notice = "The agent finished without data; used keyword routing."
         except (LLMError, ValueError, json.JSONDecodeError) as exc:
-            notice = f"Router failed ({exc}); used keyword routing."
-            plan = None
-    if plan is None:
-        plan = keyword_route(question, district, crop)
-        calls = plan["calls"]
-    else:
-        if plan.get("off_topic"):
-            msg = (
-                "দুঃখিত, আমি শুধু কৃষি, ফসল, আবহাওয়া ও বাজারদর বিষয়ে সাহায্য করতে পারি।"
-                if lang == "bn"
-                else "Sorry — I can only help with farming, crops, weather and market prices."
-            )
-            return AdvisorResponse(msg, "llm", question, district, crop, lang, None, None, [], timings, notice)
-        calls = _plan_to_calls(plan)
-        if not calls:
-            calls = keyword_route(question, district, crop)["calls"]
-
-    from .districts import resolve_crop as _rc, resolve_district as _rd
-
-    d = _rd(plan.get("district")) or district
-    c = plan.get("crop") if plan.get("crop") in CROPS else (_rc(str(plan.get("crop") or "")) or crop)
+            notice = f"Agent failed ({exc}); used keyword routing."
+    # ---- offline / fallback path
+    plan = keyword_route(question, district, crop)
+    d, c = plan["district"], plan["crop"]
     ctx = _ctx(d, c, lang, question)
-
     t0 = time.perf_counter()
-    facts, used, errors = _run_calls(calls, ctx)
-    if errors and ok and not facts:
-        # Phase 2 retry: tell the router what failed and try once more
-        try:
-            retry_q = f"{question}\n\n(Your previous tool calls failed: {'; '.join(errors)}. Fix the arguments.)"
-            plan2, _, _ = llm_route(retry_q, d, c, history)
-            facts, used, errors = _run_calls(_plan_to_calls(plan2), ctx)
-        except (LLMError, ValueError, json.JSONDecodeError):
-            pass
-    if not facts:
-        facts, used, errors2 = _run_calls(keyword_route(question, d, c)["calls"], ctx)
-        errors += errors2
+    facts, used, errors = _run_calls(plan["calls"], ctx)
     if errors:
         facts["tool_errors"] = errors
     timings["tools_s"] = round(time.perf_counter() - t0, 2)
-    return _advise(question, facts, d, c, lang, used, timings, None, notice=notice)
+    trace = [{"step": i + 1, "thought": "keyword router (no LLM)", "action": name, "args": args} for i, (name, args) in enumerate(plan["calls"])]
+    resp = _advise(question, facts, d, c, lang, used, timings, None, notice=notice or (None if ok else reason))
+    resp.trace = trace
+    return resp

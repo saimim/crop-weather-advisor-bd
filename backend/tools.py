@@ -199,6 +199,45 @@ def rank_districts(args: dict, ctx: dict) -> dict:
     return {"metric": col, "top": ranked.head(n).to_dict("records")}
 
 
+def query_weather(args: dict, ctx: dict) -> dict:
+    """Aggregate observed weather with the query engine (group by district/division/month, one metric)."""
+    from .query_engine import aggregate
+
+    metric = str(args.get("metric") or "rain_mm")
+    if metric not in ("tmax", "tmin", "rain_mm", "rh_mean", "et0_mm", "soil_moisture"):
+        raise ToolError("metric must be one of tmax, tmin, rain_mm, rh_mean, et0_mm, soil_moisture")
+    agg = str(args.get("agg") or ("sum" if metric == "rain_mm" else "mean"))
+    if agg not in ("sum", "mean", "min", "max", "count"):
+        raise ToolError("agg must be sum, mean, min, max or count")
+    group_by = str(args.get("group_by") or "district")
+    if group_by not in ("district", "division"):
+        raise ToolError("group_by must be district or division")
+    filters = {}
+    if args.get("division"):
+        filters["division"] = args["division"]
+    if args.get("district"):
+        d = _district(args, ctx)
+        filters["district"] = d
+    start, end = args.get("start"), args.get("end")
+    if not start:
+        ref = STORE.ensure_loaded().reference_date
+        start, end = str(ref - timedelta(days=int(args.get("days") or 30) - 1)), str(ref)
+    df, meta = aggregate("weather", [group_by], {metric: [agg]}, filters=filters, ranges={"date": (start, end)},
+                         sort_by=f"{metric}_{agg}", ascending=bool(args.get("ascending", False)), limit=int(args.get("n") or 10))
+    return {"period": f"{start} to {end}", "metric": f"{metric} ({agg})", "rows": df.round(2).to_dict("records"),
+            "query_ms": meta["ms"]}
+
+
+def visualize(args: dict, ctx: dict) -> dict:
+    """Ask the UI to draw a chart: daily weather series for a district (last 30 days + forecast)."""
+    district = _district(args, ctx)
+    metric = str(args.get("metric") or "rain_mm")
+    if metric not in ("tmax", "tmin", "rain_mm", "rh_mean", "et0_mm", "soil_moisture"):
+        raise ToolError("metric must be one of tmax, tmin, rain_mm, rh_mean, et0_mm, soil_moisture")
+    return {"chart": {"kind": "weather_series", "district": district, "metric": metric, "days": 30},
+            "note": f"Chart of daily {metric} for {district} (last 30 days and 16-day forecast) will be shown."}
+
+
 TOOLS: dict[str, dict] = {
     "get_weather_forecast": {
         "fn": get_weather_forecast,
@@ -229,6 +268,18 @@ TOOLS: dict[str, dict] = {
         "fn": search_guidelines,
         "description": "Search crop guidance notes (calendar, irrigation, fertilizer timing, pests/diseases, varieties, storage).",
         "args": {"query": "short English search query", "crop": "optional crop key"},
+    },
+    "query_weather": {
+        "fn": query_weather,
+        "description": "Aggregate observed weather: top/bottom districts or divisions by a metric over a period (query engine).",
+        "args": {"metric": "tmax|tmin|rain_mm|rh_mean|et0_mm|soil_moisture", "agg": "sum|mean|min|max",
+                 "group_by": "district|division", "division": "optional", "days": "lookback days (default 30)",
+                 "start": "optional YYYY-MM-DD", "end": "optional YYYY-MM-DD", "ascending": "true for lowest first", "n": "rows"},
+    },
+    "visualize": {
+        "fn": visualize,
+        "description": "Show the farmer a chart of a daily weather metric for a district (recent days + forecast).",
+        "args": {"district": "district name", "metric": "tmax|tmin|rain_mm|rh_mean|et0_mm|soil_moisture"},
     },
     "rank_districts": {
         "fn": rank_districts,

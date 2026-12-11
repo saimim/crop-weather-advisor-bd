@@ -5,7 +5,8 @@ Approach
 * Target = yield / district baseline (mean of *previous* years), so the model learns the
   weather effect, not which districts are generally good.
 * Features = season weather aggregates (backend.features).
-* One HistGradientBoostingRegressor per crop (scikit-learn, no extra dependency).
+* One RandomForestRegressor per crop (scikit-learn). A gradient-boosting model is trained on the same
+  split only for comparison; both scores are stored for the report.
 * For the current season, the days we have not seen yet are filled with the weather of the
   last 5 years ("analog years"); the spread of those 5 predictions is the uncertainty range.
 """
@@ -19,7 +20,7 @@ from datetime import date, timedelta
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, r2_score
 
 from .config import SETTINGS
@@ -93,9 +94,12 @@ def train(verbose: bool = True) -> dict:
         years = sorted(df["year"].unique())
         test_years = years[-2:]
         train_df, test_df = df[~df["year"].isin(test_years)], df[df["year"].isin(test_years)]
-        params = dict(max_iter=300, learning_rate=0.05, max_depth=4, min_samples_leaf=20, random_state=0)
+        params = dict(n_estimators=120, max_depth=8, min_samples_leaf=5, max_features=0.6, random_state=0, n_jobs=1)
 
-        m = HistGradientBoostingRegressor(**params).fit(train_df[FEATURE_COLUMNS], train_df["ratio"])
+        m = RandomForestRegressor(**params).fit(train_df[FEATURE_COLUMNS], train_df["ratio"])
+        gb = HistGradientBoostingRegressor(max_iter=300, learning_rate=0.05, max_depth=4, min_samples_leaf=20,
+                                           random_state=0).fit(train_df[FEATURE_COLUMNS], train_df["ratio"])
+        gb_pred = gb.predict(test_df[FEATURE_COLUMNS]) * test_df["baseline"]
         pred = m.predict(test_df[FEATURE_COLUMNS]) * test_df["baseline"]
         naive = test_df["baseline"]
         metrics = {
@@ -104,6 +108,8 @@ def train(verbose: bool = True) -> dict:
             "mae_baseline_t_ha": round(float(mean_absolute_error(test_df["yield_t_ha"], naive)), 3),
             "mape_pct": round(float(np.mean(np.abs(pred - test_df["yield_t_ha"]) / test_df["yield_t_ha"]) * 100), 1),
             "r2": round(float(r2_score(test_df["yield_t_ha"], pred)), 3),
+            "model": "RandomForestRegressor",
+            "mae_gradient_boosting_t_ha": round(float(mean_absolute_error(test_df["yield_t_ha"], gb_pred)), 3),
             "n_train": int(len(train_df)),
             "n_test": int(len(test_df)),
         }
@@ -117,7 +123,7 @@ def train(verbose: bool = True) -> dict:
             key=lambda r: r["importance"],
             reverse=True,
         )
-        final = HistGradientBoostingRegressor(**params).fit(df[FEATURE_COLUMNS], df["ratio"])
+        final = RandomForestRegressor(**params).fit(df[FEATURE_COLUMNS], df["ratio"])
         baseline_now = df.groupby("district")["yield_t_ha"].apply(lambda s: s.tail(5).mean()).to_dict()
         feat_means = df[FEATURE_COLUMNS].mean().to_dict()
         feat_stds = df[FEATURE_COLUMNS].std().replace(0, 1).to_dict()
@@ -262,3 +268,52 @@ def model_info(crop: str) -> dict:
 
 def clear_cache() -> None:
     _PRED_CACHE.clear()
+
+
+EXPLAIN_SYSTEM = """You explain a machine-learning model to Bangladeshi farmers and extension officers in plain language.
+Write in {language}. Use ONLY the facts. Markdown: a bold one-line summary, then 3-5 bullets that explain
+(1) what the model predicts, (2) which weather factors matter most and why agronomically (e.g. heat at flowering
+causes empty grains), (3) why this district's prediction is above/below normal, (4) how accurate the model is
+compared with simply using the 5-year average. Mention that yields are demo data if facts say so. No jargon."""
+
+
+def explain_prediction(crop: str, district: str, lang: str = "en") -> dict:
+    """LLM explanation of feature importances and the district's prediction (Task D2). Offline template fallback."""
+    import json as _json
+
+    from .data_store import STORE as _S
+    from .llm_client import CLIENT, LLMError
+
+    preds, info = predict_current(crop)
+    row = preds[preds["district"] == district].iloc[0].to_dict() if not preds.empty and district in set(preds["district"]) else {}
+    imp = [
+        {"factor": FEATURE_LABELS.get(r["feature"], (r["feature"],))[0], "importance": round(r["importance"], 4)}
+        for r in info.get("importance", [])[:6]
+    ]
+    facts = {
+        "crop": crop, "district": district, "season_harvest_year": info.get("harvest_year"),
+        "model": "Random forest on season weather features; target = yield / district's past average",
+        "accuracy_holdout": info.get("metrics"), "feature_importance_top": imp,
+        "prediction": {k: row.get(k) for k in ("predicted", "low", "high", "avg_5yr", "change_pct", "risk")},
+        "drivers_this_season": [
+            {"factor": FEATURE_LABELS.get(d["feature"], (d["feature"],))[0], "this_season": d["value"], "normal": d["normal"]}
+            for d in row.get("drivers", [])
+        ],
+        "yields_are_demo_data": "yields" in _S.synthetic_parts(),
+    }
+    ok, reason = CLIENT.is_configured()
+    if ok:
+        try:
+            res = CLIENT.chat([
+                {"role": "system", "content": EXPLAIN_SYSTEM.format(language="Bangla (বাংলা script)" if lang == "bn" else "English")},
+                {"role": "user", "content": "FACTS:\n" + _json.dumps(facts, ensure_ascii=False, default=str)},
+            ], max_tokens=800)
+            return {"markdown": res.text, "mode": "llm", "model": res.model, "facts": facts}
+        except LLMError as exc:
+            reason = str(exc)
+    top = ", ".join(f"{i['factor']} ({i['importance']:.3f})" for i in imp[:3]) or "n/a"
+    p = facts["prediction"]
+    md = (f"**The model predicts {p.get('predicted')} t/ha for {district} ({p.get('change_pct')}% vs the 5-year average).**\n"
+          f"- Most important weather factors: {top}\n"
+          f"- Accuracy on held-out years: ±{(facts['accuracy_holdout'] or {}).get('mae_t_ha')} t/ha\n\n_{reason}_")
+    return {"markdown": md, "mode": "offline", "model": None, "facts": facts}
