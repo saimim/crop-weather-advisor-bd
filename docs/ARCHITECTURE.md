@@ -53,26 +53,33 @@ planthopper, dry spell irrigation, harvest window, sowing window, off-season.
 * Current season: observed + forecast days, the rest filled with each of the last 5 years ("analog years").
   Mean = prediction, min/max = range. Risk: ≤ −10 % High, ≤ −4 % Moderate.
 
-## AI pipeline — `backend/ai_pipeline.py`, `tools.py`, `llm_client.py`
+## Task A additions — `schema.py`, `query_engine.py`, `quality.py`
+
+* `inspect_table()` extracts column name, dtype, unique count, null count, samples and ranges (in Arrow);
+  `schema_for_prompt()` builds the compact JSON schema + data dictionary that the LLM receives.
+* `aggregate()` supports direct group-by with several metrics (count, sum, mean, min, max) and filtered queries
+  (categorical `pc.is_in` + numeric/date ranges). Every query is timed and logged (`QUERY_LOG`).
+* `profile()` reports missing %, duplicate rows/keys, IQR outliers and column statistics; `clean_weather()` applies
+  date parsing, name standardisation, duplicate removal and physical-range checks and returns a cleaning log.
+
+## AI pipeline — `text_to_code.py`, `sandbox.py`, `insights.py`, `ai_pipeline.py`, `llm_client.py`
 
 ```
-Preset button ──► fixed tool set ───────────────────────────┐
-                                                             ▼
-Question ──► Phase 1 router LLM (JSON plan) ──► Phase 2 tools ──► Phase 3 advisor LLM ──► Markdown
-                  │  invalid JSON → retry once                      │ LLM down → rule-based template
-                  └  LLM down → keyword router                     ▼
-                                                     history (last 10) · PDF · Word
+Ask the data:   question ─► Phase 1 LLM (schema JSON + synonyms + 5-turn memory) ─► pandas code
+                         ─► Phase 2 sandbox (AST allowlist, restricted namespace, time/step limits)
+                               └─ error ─► back to Phase 1 once (auto-correction)
+                         ─► Phase 3 LLM ─► "CAPTION: …" + Markdown answer ─► auto chart (bar/line/scatter/table)
+Insight presets: overview · trend & comparison · anomaly (z-score + IQR) ─► curated aggregations ─► LLM narrative
+Farm advisor:   ReAct loop (thought → tool → observation, ≤ 5 steps, 9 tools incl. query_weather, visualize)
+                ─► advisor LLM writes the answer; the trace is shown in a collapsible debug panel
 ```
 
-Tools: `get_weather_forecast`, `get_crop_advisories`, `get_crop_stage`, `get_yield_outlook`,
-`get_price_trend`, `search_guidelines` (TF-IDF over `data/knowledge/*.md`), `rank_districts`.
-
-`LLMClient` speaks the OpenAI-compatible `/chat/completions` API, so OpenRouter, LM Studio, Ollama or any
-compatible server work by changing `.env`. It tries fallback models, retries 429/5xx, drops
-`response_format` if a model rejects JSON mode, and strips `<think>` blocks.
+`LLMClient` speaks the OpenAI-compatible `/chat/completions` API (OpenRouter, LM Studio, Ollama). It validates
+responses: empty content, `finish_reason == "length"` (truncation), timeouts, HTTP 401/402/429/5xx, fallback models.
 
 ## UI — `app.py`
 
-Navbar (district, crop, language, filters, AI/data status) · Offcanvas filters → `store-filters` ·
-Tabs: Weather, Crop map, Prices, Yield risk, AI advisor. Each tab renders only when active.
+Navbar (district, crop, language, filters) · Offcanvas global filters → `store-filters` (session-persisted) ·
+Tabs (one module each in `ui/`): Weather, Analytics, Crop map, Prices, Yield risk, Data quality, AI assistant.
+Each tab renders only when active; dropdowns and radio buttons persist within the browser session.
 Bootstrap and icons are bundled in `assets/`, so the UI works offline (`MAP_MODE=offline` for maps).

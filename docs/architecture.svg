@@ -1,125 +1,98 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="700" height="1532" viewBox="0 0 700 1532" font-family="DejaVu Sans, Arial, sans-serif">
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
-<rect width="100%" height="100%" fill="#FFFFFF"/>
-<text x="340" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#2C2C2A">Crop &amp; Weather Advisor — System Architecture</text>
-<text x="340" y="70" text-anchor="middle" font-size="15" font-weight="bold" fill="#2C2C2A">Data layer</text>
-<rect x="40" y="84" width="140" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
-<text x="110.0" y="104" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#085041">Open-Meteo API</text>
-<text x="110.0" y="123" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#0F6E56">Weather, soil</text>
-<rect x="193" y="84" width="140" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
-<text x="263.0" y="104" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#085041">BBS yearbooks</text>
-<text x="263.0" y="123" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#0F6E56">District yields</text>
-<rect x="346" y="84" width="140" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
-<text x="416.0" y="104" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#085041">Market prices</text>
-<text x="416.0" y="123" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#0F6E56">DAM daily prices</text>
-<rect x="499" y="84" width="140" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
-<text x="569.0" y="104" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#085041">District maps</text>
-<text x="569.0" y="123" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#0F6E56">GeoJSON borders</text>
-<path d="M110 140 V152 H569 M263 140 V152 M416 140 V152 M569 140 V152" fill="none" stroke="#888780" stroke-width="1.2"/>
-<line x1="340" y1="152" x2="340" y2="172" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<rect x="190" y="174" width="300" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="340.0" y="194" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">Nightly ETL job</text>
-<text x="340.0" y="213" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">APScheduler: fetch, clean, join</text>
-<line x1="340" y1="230" x2="340" y2="252" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<rect x="190" y="254" width="300" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
-<text x="340.0" y="274" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#085041">Parquet files</text>
-<text x="340.0" y="293" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#0F6E56">Weather · yields · prices</text>
-<line x1="340" y1="310" x2="340" y2="332" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<rect x="190" y="334" width="300" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
-<text x="340.0" y="354" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#085041">PyArrow tables</text>
-<text x="340.0" y="373" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#0F6E56">Loaded at startup, held in RAM</text>
-<path d="M340 390 V404 H200 M340 404 H480" fill="none" stroke="#888780" stroke-width="1.2"/>
-<line x1="200" y1="404" x2="200" y2="424" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<line x1="480" y1="404" x2="480" y2="424" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<rect x="90" y="426" width="220" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
-<text x="200.0" y="446" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#085041">get_season_slice()</text>
-<text x="200.0" y="465" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#0F6E56">Current crop season</text>
-<rect x="370" y="426" width="220" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
-<text x="480.0" y="446" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#085041">get_forecast()</text>
-<text x="480.0" y="465" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#0F6E56">Next 7–16 days</text>
-<path d="M200 482 V496 H480 V482" fill="none" stroke="#888780" stroke-width="1.2"/>
-<line x1="340" y1="496" x2="340" y2="516" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<rect x="190" y="518" width="300" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="340.0" y="538" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">_apply_filters(df, filters)</text>
-<text x="340.0" y="557" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">District, crop, season</text>
-<line x1="340" y1="574" x2="340" y2="596" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<rect x="190" y="598" width="300" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
-<text x="340.0" y="618" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#085041">pandas DataFrame</text>
-<text x="340.0" y="637" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#0F6E56">Converted after Arrow filtering</text>
-<text x="340" y="676" text-anchor="middle" font-size="11" font-style="italic" fill="#888780">↓ filtered df flows into all tabs and the AI pipeline</text>
-<text x="340" y="716" text-anchor="middle" font-size="15" font-weight="bold" fill="#2C2C2A">UI controls</text>
-<rect x="40" y="730" width="280" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="180.0" y="750" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">Navbar</text>
-<text x="180.0" y="769" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">Season · crop · Bangla/EN toggle</text>
-<text x="339" y="750" text-anchor="middle" font-size="10" fill="#5F5E5A">Apply</text>
-<line x1="322" y1="760" x2="356" y2="760" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<rect x="360" y="730" width="280" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="500.0" y="750" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">store-filters (dcc.Store)</text>
-<text x="500.0" y="769" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">Division, district, upazila</text>
-<text x="340" y="826" text-anchor="middle" font-size="15" font-weight="bold" fill="#2C2C2A">Dashboard tabs</text>
-<rect x="40" y="840" width="108" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="94.0" y="860" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">Weather</text>
-<text x="94.0" y="879" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">Forecast</text>
-<rect x="163" y="840" width="108" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="217.0" y="860" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">Crop map</text>
-<text x="217.0" y="879" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">Choropleth</text>
-<rect x="286" y="840" width="108" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="340.0" y="860" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">Prices</text>
-<text x="340.0" y="879" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">Price trends</text>
-<rect x="409" y="840" width="108" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="463.0" y="860" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">Yield risk</text>
-<text x="463.0" y="879" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">ML forecast</text>
-<rect x="532" y="840" width="108" height="56" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/>
-<text x="586.0" y="860" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#3C3489">AI advisor</text>
-<text x="586.0" y="879" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#534AB7">Bangla + Eng</text>
-<text x="340" y="946" text-anchor="middle" font-size="15" font-weight="bold" fill="#2C2C2A">AI advisor pipeline</text>
-<rect x="60" y="960" width="260" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="190.0" y="980" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">Preset buttons</text>
-<text x="190.0" y="999" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">Sow · irrigate · pests · sell</text>
-<rect x="360" y="960" width="260" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="490.0" y="980" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">Farmer question</text>
-<text x="490.0" y="999" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">Bangla or English text</text>
-<line x1="190" y1="1016" x2="190" y2="1048" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<line x1="490" y1="1016" x2="490" y2="1048" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<rect x="60" y="1050" width="260" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
-<text x="190.0" y="1070" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#085041">Rule engine</text>
-<text x="190.0" y="1089" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#0F6E56">Crop calendar + thresholds</text>
-<rect x="360" y="1050" width="260" height="56" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/>
-<text x="490.0" y="1070" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#3C3489">Phase 1 — Router LLM</text>
-<text x="490.0" y="1089" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#534AB7">Pick tool, extract district</text>
-<line x1="490" y1="1106" x2="490" y2="1138" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<rect x="360" y="1140" width="260" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
-<text x="490.0" y="1160" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#085041">Phase 2 — Tools</text>
-<text x="490.0" y="1179" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#0F6E56">Weather · yield · price · RAG</text>
-<path d="M620 1168 H648 V1078 H622" fill="none" stroke="#888780" stroke-width="1.2"/>
-<polygon points="622,1078 630,1074 630,1082" fill="#888780"/>
-<text x="652" y="1123.0" font-size="10" fill="#5F5E5A" dominant-baseline="central">retry</text>
-<line x1="190" y1="1106" x2="190" y2="1228" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<line x1="490" y1="1196" x2="490" y2="1228" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<rect x="170" y="1230" width="340" height="56" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/>
-<text x="340.0" y="1250" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#3C3489">Phase 3 — Advisor LLM</text>
-<text x="340.0" y="1269" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#534AB7">Facts → simple Bangla advice</text>
-<line x1="340" y1="1286" x2="340" y2="1318" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<rect x="170" y="1320" width="340" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="340.0" y="1340" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">LM Studio (HTTP POST)</text>
-<text x="340.0" y="1359" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">Local multilingual model</text>
-<path d="M340 1376 V1392 M150 1392 H530" fill="none" stroke="#888780" stroke-width="1.2"/>
-<line x1="150" y1="1392" x2="150" y2="1410" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<line x1="340" y1="1392" x2="340" y2="1410" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<line x1="530" y1="1392" x2="530" y2="1410" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
-<rect x="60" y="1412" width="180" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="150.0" y="1432" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">Response box</text>
-<text x="150.0" y="1451" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">dcc.Markdown</text>
-<rect x="250" y="1412" width="180" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="340.0" y="1432" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">PDF advisory</text>
-<text x="340.0" y="1451" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">Bangla font embedded</text>
-<rect x="440" y="1412" width="180" height="56" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="530.0" y="1432" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="bold" fill="#2C2C2A">store-ai-history</text>
-<text x="530.0" y="1451" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#5F5E5A">Last 10 answers</text>
-<rect x="150" y="1493" width="16" height="12" rx="3" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
-<text x="172" y="1502" font-size="11" fill="#444441">Data / deterministic</text>
-<rect x="290" y="1493" width="16" height="12" rx="3" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
-<text x="312" y="1502" font-size="11" fill="#444441">Processing / UI</text>
-<rect x="430" y="1493" width="16" height="12" rx="3" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/>
-<text x="452" y="1502" font-size="11" fill="#444441">LLM step</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="680" viewBox="0 0 1000 680" font-family="DejaVu Sans, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#555555" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="500" y="32" text-anchor="middle" font-size="19" font-weight="bold" fill="#000">Crop &amp; Weather Advisor — system architecture</text>
+<text x="30" y="70" text-anchor="start" font-size="14" font-weight="bold" fill="#000">1  Data layer (Task A)</text>
+<rect x="30" y="82" width="200" height="52" rx="7" fill="#E8F3EE" stroke="#2E7D5B" stroke-width="1"/>
+<text x="130.0" y="101.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Open-Meteo API</text>
+<text x="130.0" y="118.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">daily weather, 64 districts</text>
+<rect x="250" y="82" width="200" height="52" rx="7" fill="#E8F3EE" stroke="#2E7D5B" stroke-width="1"/>
+<text x="350.0" y="101.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">BBS / DAM CSV files</text>
+<text x="350.0" y="118.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">yields, prices (demo until imported)</text>
+<rect x="30" y="160" width="420" height="52" rx="7" fill="#F1F1EE" stroke="#6B6B66" stroke-width="1"/>
+<text x="240.0" y="179.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">ETL + cleaning</text>
+<text x="240.0" y="196.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">rate-limited fetch · date parsing · name standardisation · duplicates · ranges</text>
+<line x1="130" y1="134" x2="130" y2="158" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="350" y1="134" x2="350" y2="158" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="30" y="238" width="420" height="52" rx="7" fill="#E8F3EE" stroke="#2E7D5B" stroke-width="1"/>
+<text x="240.0" y="257.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Parquet files → PyArrow tables in RAM</text>
+<text x="240.0" y="274.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">123,840 weather rows · loaded once · atomic reload</text>
+<line x1="240" y1="212" x2="240" y2="236" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="30" y="316" width="130" height="56" rx="7" fill="#F1F1EE" stroke="#6B6B66" stroke-width="1"/>
+<text x="95.0" y="337.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Schema inspector</text>
+<text x="95.0" y="354.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">JSON for the LLM</text>
+<rect x="175" y="316" width="130" height="56" rx="7" fill="#F1F1EE" stroke="#6B6B66" stroke-width="1"/>
+<text x="240.0" y="337.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Query engine</text>
+<text x="240.0" y="354.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">group-by + filters</text>
+<rect x="320" y="316" width="130" height="56" rx="7" fill="#F1F1EE" stroke="#6B6B66" stroke-width="1"/>
+<text x="385.0" y="337.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Quality profiler</text>
+<text x="385.0" y="354.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">missing · dups · IQR</text>
+<path d="M240 290 V302 H95 V314" fill="none" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="240" y1="302" x2="240" y2="314" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M240 302 H385 V314" fill="none" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="500" y="70" text-anchor="start" font-size="14" font-weight="bold" fill="#000">2  Intelligence layer (Tasks B, D)</text>
+<rect x="500" y="82" width="470" height="44" rx="7" fill="#ECEBFA" stroke="#4B44A8" stroke-width="1"/>
+<text x="735.0" y="104.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Ask the data: Phase 1 — code generation (LLM)</text>
+<rect x="500" y="140" width="225" height="56" rx="7" fill="#F1F1EE" stroke="#6B6B66" stroke-width="1"/>
+<text x="612.5" y="161.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Phase 2 — sandbox</text>
+<text x="612.5" y="178.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">AST allowlist · no imports/IO</text>
+<rect x="745" y="140" width="225" height="56" rx="7" fill="#ECEBFA" stroke="#4B44A8" stroke-width="1"/>
+<text x="857.5" y="161.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Auto-retry once</text>
+<text x="857.5" y="178.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">error sent back to the LLM</text>
+<rect x="500" y="210" width="470" height="44" rx="7" fill="#ECEBFA" stroke="#4B44A8" stroke-width="1"/>
+<text x="735.0" y="232.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Phase 3 — Markdown answer + one-line chart caption (LLM)</text>
+<line x1="612" y1="126" x2="612" y2="138" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="725" y1="168" x2="743" y2="168" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="857" y1="140" x2="857" y2="128" stroke="#555555" stroke-width="1.3" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<line x1="612" y1="196" x2="612" y2="208" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="500" y="270" width="225" height="56" rx="7" fill="#ECEBFA" stroke="#4B44A8" stroke-width="1"/>
+<text x="612.5" y="291.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Insight presets</text>
+<text x="612.5" y="308.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">overview · trend · anomaly</text>
+<rect x="745" y="270" width="225" height="56" rx="7" fill="#ECEBFA" stroke="#4B44A8" stroke-width="1"/>
+<text x="857.5" y="291.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Farm advisor (ReAct)</text>
+<text x="857.5" y="308.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">thought → tool → observation</text>
+<rect x="500" y="340" width="225" height="56" rx="7" fill="#F1F1EE" stroke="#6B6B66" stroke-width="1"/>
+<text x="612.5" y="361.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Rule engine + 9 tools</text>
+<text x="612.5" y="378.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">forecast · advisories · RAG …</text>
+<rect x="745" y="340" width="225" height="56" rx="7" fill="#F1F1EE" stroke="#6B6B66" stroke-width="1"/>
+<text x="857.5" y="361.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Random-forest yield model</text>
+<text x="857.5" y="378.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">+ LLM explanation (D2)</text>
+<line x1="857" y1="326" x2="857" y2="338" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M790 326 V333 H612 V338" fill="none" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="500" y="410" width="470" height="44" rx="7" fill="#ECEBFA" stroke="#4B44A8" stroke-width="1"/>
+<text x="735.0" y="432.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">LLM client — OpenRouter · LM Studio · Ollama (set in .env)</text>
+<text x="735" y="470" text-anchor="middle" font-size="10.5" fill="#000">validation: empty answer · finish_reason = length · timeout · HTTP 429 · fallback models</text>
+<line x1="450" y1="250" x2="498" y2="108" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="450" y1="344" x2="498" y2="300" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="450" y1="270" x2="498" y2="234" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="30" y="512" text-anchor="start" font-size="14" font-weight="bold" fill="#000">3  Presentation layer (Task C) — Dash + Bootstrap, session-persisted global filters</text>
+<rect x="30" y="526" width="123" height="56" rx="7" fill="#E8F0FA" stroke="#2F66A8" stroke-width="1"/>
+<text x="91.5" y="547.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Weather</text>
+<text x="91.5" y="564.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">KPIs · advisories</text>
+<rect x="168" y="526" width="123" height="56" rx="7" fill="#E8F0FA" stroke="#2F66A8" stroke-width="1"/>
+<text x="229.5" y="547.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Analytics</text>
+<text x="229.5" y="564.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">7 chart types + 3D</text>
+<rect x="306" y="526" width="123" height="56" rx="7" fill="#E8F0FA" stroke="#2F66A8" stroke-width="1"/>
+<text x="367.5" y="547.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Crop map</text>
+<text x="367.5" y="564.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">district map</text>
+<rect x="444" y="526" width="123" height="56" rx="7" fill="#E8F0FA" stroke="#2F66A8" stroke-width="1"/>
+<text x="505.5" y="547.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Prices</text>
+<text x="505.5" y="564.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">trend · seasonality</text>
+<rect x="582" y="526" width="123" height="56" rx="7" fill="#E8F0FA" stroke="#2F66A8" stroke-width="1"/>
+<text x="643.5" y="547.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Yield risk</text>
+<text x="643.5" y="564.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">ML + explain</text>
+<rect x="720" y="526" width="123" height="56" rx="7" fill="#E8F0FA" stroke="#2F66A8" stroke-width="1"/>
+<text x="781.5" y="547.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Data quality</text>
+<text x="781.5" y="564.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">schema · benchmark</text>
+<rect x="858" y="526" width="123" height="56" rx="7" fill="#E8F0FA" stroke="#2F66A8" stroke-width="1"/>
+<text x="919.5" y="547.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">AI assistant</text>
+<text x="919.5" y="564.0" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="#000">chat · chart · export</text>
+<line x1="240" y1="372" x2="240" y2="524" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M735 454 V500 H920 V524" fill="none" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="30" y="610" width="460" height="48" rx="7" fill="#E8F0FA" stroke="#2F66A8" stroke-width="1"/>
+<text x="260.0" y="634.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Global filters: divisions · years · markets · horizon</text>
+<rect x="510" y="610" width="460" height="48" rx="7" fill="#E8F0FA" stroke="#2F66A8" stroke-width="1"/>
+<text x="740.0" y="634.0" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="bold" fill="#000">Exports: PDF · Word · PNG (metadata, filters, chart, code)</text>
+<line x1="260" y1="610" x2="260" y2="584" stroke="#555555" stroke-width="1.3" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<line x1="920" y1="584" x2="920" y2="608" stroke="#555555" stroke-width="1.3" marker-end="url(#a)"/>
 </svg>

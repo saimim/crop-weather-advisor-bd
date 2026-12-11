@@ -1,0 +1,59 @@
+{
+  "queries": [
+    {
+      "query": "Direct: mean/max/min tmax + sum/count rain by division",
+      "rows_scanned": 123840,
+      "rows_matched": 122880,
+      "best_ms": 14.04,
+      "median_ms": 14.69,
+      "max_ms": 20.35,
+      "under_500ms": true
+    },
+    {
+      "query": "Direct: sum rain by district (64 groups)",
+      "rows_scanned": 123840,
+      "rows_matched": 122880,
+      "best_ms": 14.34,
+      "median_ms": 14.97,
+      "max_ms": 19.81,
+      "under_500ms": true
+    },
+    {
+      "query": "Filtered: 2 divisions, last 2 years, tmax >= 25, group by district",
+      "rows_scanned": 123840,
+      "rows_matched": 10083,
+      "best_ms": 3.26,
+      "median_ms": 3.41,
+      "max_ms": 3.96,
+      "under_500ms": true
+    },
+    {
+      "query": "Filtered: one district, one month, no grouping",
+      "rows_scanned": 123840,
+      "rows_matched": 30,
+      "best_ms": 1.59,
+      "median_ms": 1.69,
+      "max_ms": 1.85,
+      "under_500ms": true
+    },
+    {
+      "query": "Filtered yields: Boro, latest year, group by division",
+      "rows_scanned": 2496,
+      "rows_matched": 320,
+      "best_ms": 0.96,
+      "median_ms": 1.02,
+      "max_ms": 1.12,
+      "under_500ms": true
+    }
+  ],
+  "storage": {
+    "rows": 123840,
+    "parquet_file_mb": 0.92,
+    "csv_file_mb": 10.26,
+    "parquet_load_ms": 15.29,
+    "csv_load_ms": 130.09,
+    "csv_write_s": 0.69,
+    "arrow_in_memory_mb": 13.64,
+    "pandas_in_memory_mb": 18.12
+  }
+}
