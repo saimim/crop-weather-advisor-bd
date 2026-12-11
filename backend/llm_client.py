@@ -114,6 +114,8 @@ class LLMClient:
 
         url = f"{self.base_url}/chat/completions"
         last_error = "no models configured"
+        started = time.perf_counter()
+        budget_s = 150  # stop retrying after this, so a web request never waits much longer than ~2.5 minutes
         for model in self.models:
             payload: dict = {
                 "model": model,
@@ -122,12 +124,14 @@ class LLMClient:
                 "max_tokens": max_tokens or self.s.llm_max_tokens,
             }
             if self.provider == "openrouter":
-                payload["reasoning"] = {"exclude": True}  # keep hidden "thinking" out of the answer
+                # Free reasoning models spend max_tokens on hidden "thinking" first; low effort leaves room
+                # for the answer, and exclude keeps the thinking out of the reply.
+                payload["reasoning"] = {"effort": "low", "exclude": True}
             use_json = json_mode and self.provider in ("openrouter", "openai_compatible")
             if use_json:
                 payload["response_format"] = {"type": "json_object"}
 
-            for attempt in range(3):
+            for attempt in range(4):
                 t0 = time.perf_counter()
                 try:
                     r = requests.post(url, headers=self._headers(), json=payload, timeout=self.s.llm_timeout)
@@ -150,13 +154,20 @@ class LLMClient:
                         last_error = f"{model}: {data['error']}"
                         break
                     text = self._extract_text(data)
-                    if not text:
-                        last_error = f"{model}: empty answer"
-                        break
                     try:
                         finish = data["choices"][0].get("finish_reason") or data["choices"][0].get("native_finish_reason")
                     except (KeyError, IndexError, TypeError, AttributeError):
                         finish = None
+                    if not text:
+                        # Empty content usually means a reasoning model used the whole budget on hidden
+                        # thinking (finish_reason == "length"), or the router picked a model that failed.
+                        # Retry with a larger budget; openrouter/free may also route to another model.
+                        last_error = f"{model}: empty answer" + (
+                            " (token budget used up by hidden reasoning)" if (finish or "").lower() == "length" else "")
+                        if time.perf_counter() - started > budget_s:
+                            break
+                        payload["max_tokens"] = min(int(payload["max_tokens"]) * 2, 4096)
+                        continue
                     return LLMResult(
                         text=text,
                         model=data.get("model", model),
@@ -174,8 +185,13 @@ class LLMClient:
                 if r.status_code == 400 and "response_format" in payload:
                     payload.pop("response_format")  # model does not support JSON mode
                     continue
+                if r.status_code == 400 and payload.get("reasoning", {}).get("effort"):
+                    payload["reasoning"] = {"exclude": True}  # model does not accept a reasoning effort
+                    continue
                 if r.status_code in (429, 500, 502, 503, 504):
                     last_error = f"{model}: HTTP {r.status_code} {body}"
+                    if time.perf_counter() - started > budget_s:
+                        break
                     time.sleep(2 * (attempt + 1))
                     continue
                 last_error = f"{model}: HTTP {r.status_code} {body}"
@@ -196,7 +212,7 @@ class LLMClient:
     def ping(self) -> LLMResult:
         return self.chat(
             [{"role": "user", "content": "Reply with exactly: OK (and then the same in Bangla)."}],
-            max_tokens=40,
+            max_tokens=400,
             temperature=0,
         )
 
