@@ -79,9 +79,9 @@ if __name__ == "__main__":
         "arrow_in_memory_mb": round(STORE.weather.nbytes / 1e6, 2),
         "pandas_in_memory_mb": round(w_pd.memory_usage(deep=True).sum() / 1e6, 2),
     }
-    print(json.dumps(storage, indent=2))
+    print(json.dumps(storage, indent=2), encoding="utf-8")
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "query_benchmark.json").write_text(json.dumps({"queries": results, "storage": storage}, indent=2))
+    (OUT / "query_benchmark.json").write_text(json.dumps({"queries": results, "storage": storage}, indent=2), encoding="utf-8")
     lines = ["| Query | Rows scanned | Rows matched | Median ms | Max ms | < 500 ms |", "|---|---|---|---|---|---|"]
     lines += [f"| {r['query']} | {r['rows_scanned']:,} | {r['rows_matched']:,} | {r['median_ms']} | {r['max_ms']} | "
               f"{'yes' if r['under_500ms'] else 'no'} |" for r in results]
@@ -89,5 +89,5 @@ if __name__ == "__main__":
               f"| File size (MB) | {storage['parquet_file_mb']} | {storage['csv_file_mb']} |",
               f"| Load time (ms) | {storage['parquet_load_ms']} | {storage['csv_load_ms']} |",
               f"| In memory (MB) | Arrow {storage['arrow_in_memory_mb']} | pandas {storage['pandas_in_memory_mb']} |"]
-    (OUT / "query_benchmark.md").write_text("\n".join(lines) + "\n")
+    (OUT / "query_benchmark.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"\nSaved {OUT / 'query_benchmark.md'}")

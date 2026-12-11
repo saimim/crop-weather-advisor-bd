@@ -110,7 +110,7 @@ def check(item, df: pd.DataFrame | None) -> bool:
 
 def format_ok(ans) -> bool:
     md = ans.markdown or ""
-    return bool(ans.caption) and "**" in md and bool(re.search(r"^\s*[-*•]\s", md, flags=re.M))
+    return ans.caption_from_llm and "**" in md and bool(re.search(r"^\s*[-*•]\s", md, flags=re.M))
 
 
 def complete(item, ans) -> bool:
@@ -121,6 +121,12 @@ def complete(item, ans) -> bool:
     if isinstance(a, (int, float)):
         return any(s in md for s in {f"{a}", f"{a:.1f}", f"{round(a)}"}) or any(ch.isdigit() for ch in md)
     return str(a).lower() in md or item.get("lang") == "bn"
+
+
+def _save(name: str, obj) -> None:
+    """Write JSON as UTF-8 (Windows defaults to cp1252, which cannot store Bangla text)."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / name).write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
 
 
 if __name__ == "__main__":
@@ -143,6 +149,7 @@ if __name__ == "__main__":
             "answer": (ans.markdown or "")[:700], "caption": ans.caption,
         }
         rows.append(row)
+        _save("llm_benchmark_partial.json", {"rows": rows})  # keep results even if a later step fails
         print(f"[{i:2d}] {'OK ' if row['correct'] else 'BAD'} cols={'y' if row['columns_ok'] else 'n'} "
               f"fmt={'y' if row['format_ok'] else 'n'} retry={row['retries']} {latency:5.1f}s  {item['q'][:60]}")
         time.sleep(PAUSE_S)
@@ -168,8 +175,8 @@ if __name__ == "__main__":
         "run_at": time.strftime("%Y-%m-%d %H:%M"), "data_until": str(STORE.reference_date),
     }
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "llm_benchmark.json").write_text(json.dumps({"summary": summary, "rows": rows, "context": context},
-                                                        indent=2, ensure_ascii=False, default=str))
+    _save("llm_benchmark.json", {"summary": summary, "rows": rows, "context": context})
+    (OUT / "llm_benchmark_partial.json").unlink(missing_ok=True)
     lines = ["| # | Question | Expected | Correct | Columns | Format | Retries | Latency (s) |", "|---|---|---|---|---|---|---|---|"]
     lines += [f"| {r['id']} | {r['question']} | {r['expected']} | {'✓' if r['correct'] else '✗'} | "
               f"{'✓' if r['columns_ok'] else '✗'} | {'✓' if r['format_ok'] else '✗'} | {r['retries']} | {r['latency_s']} |" for r in rows]
