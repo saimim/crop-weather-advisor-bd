@@ -1,0 +1,11 @@
+{
+  "rows_checked": 123840,
+  "unparseable_dates_dropped": 0,
+  "district_names_standardised": 0,
+  "unknown_districts_dropped": 0,
+  "duplicate_rows_removed": 0,
+  "negative_rain_fixed": 0,
+  "humidity_clipped": 0,
+  "tmax_tmin_swapped": 0,
+  "impossible_temperatures_interpolated": 0
+}
