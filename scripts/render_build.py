@@ -27,6 +27,7 @@ if __name__ == "__main__":
     etl.import_prices_csv()
 
     if etl.weather_is_real():
+        etl.FAST_FAIL = True  # never let a rate-limited server address stall the build
         try:
             etl.refresh_weather(allow_auto_history=False)
         except Exception as exc:  # network or rate limit: keep the committed data

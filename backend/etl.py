@@ -94,13 +94,20 @@ def _days_in_request(params: dict) -> int:
     return int(params.get("past_days", 0)) + int(params.get("forecast_days", 7))
 
 
+# On a server (Render build, app wake-up) never wait for Open-Meteo: a shared server address is
+# often rate-limited, and long retry waits would stall the deploy. Keep the existing data instead.
+FAST_FAIL = False
+
+
 def _get(url: str, params: dict, retries: int = 5) -> list[dict]:
     """GET with retries. Drops optional variables if the API rejects them."""
     params = dict(params)
     for attempt in range(retries):
         try:
-            r = requests.get(url, params=params, timeout=60)
+            r = requests.get(url, params=params, timeout=20 if FAST_FAIL else 60)
         except requests.RequestException as exc:
+            if FAST_FAIL:
+                raise RuntimeError(f"Open-Meteo not reachable ({exc.__class__.__name__})") from exc
             wait = 3 * (attempt + 1)
             _log(f"network error ({exc.__class__.__name__}); retrying in {wait}s")
             time.sleep(wait)
@@ -118,6 +125,8 @@ def _get(url: str, params: dict, retries: int = 5) -> list[dict]:
                 continue
             raise RuntimeError(f"Open-Meteo error 400: {reason}")
         if r.status_code == 429:
+            if FAST_FAIL:
+                raise RuntimeError("Open-Meteo rate limit reached (HTTP 429)")
             wait = 65 * (attempt + 1)
             _log(f"rate limited by Open-Meteo; waiting {wait}s")
             time.sleep(wait)
@@ -353,8 +362,10 @@ def import_prices_csv(path=None) -> int:
 
 def nightly_job() -> None:
     """Refresh recent weather + forecast, then reload the in-memory store (scheduler / app wake-up)."""
+    global FAST_FAIL
     from .data_store import STORE
 
+    FAST_FAIL = True  # background refresh on a server: skip quickly if Open-Meteo is busy
     try:
         if refresh_weather(allow_auto_history=False) is not None:
             STORE.reload()
